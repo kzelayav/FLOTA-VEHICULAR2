@@ -498,6 +498,11 @@
   .reports-v2-kpi-grid--global { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
+/* ── Alertas: escritorio amplio mantiene cuatro tarjetas ── */
+@media (min-width: 1201px) {
+  .alert-summary-row { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+
 /* ── ≤768px: stacked header, scrollable tabs, 2-col KPI, 1-col filters ── */
 @media (max-width: 768px) {
   .reports-v2-header { flex-direction: column; }

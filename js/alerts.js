@@ -93,7 +93,7 @@ const AlertsModule = {
       </div>
     </div>
 
-    <div class="alert-summary-row" style="grid-template-columns:repeat(4,1fr)">
+    <div class="alert-summary-row">
       <div class="alert-summary-card asc-info">
         <div class="asc-icon">📌</div>
         <div class="asc-info-text"><div class="asc-num">${activas.length}</div><div class="asc-label">Alertas Activas</div></div>
