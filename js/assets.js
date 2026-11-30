@@ -120,9 +120,9 @@ const AssetsModule = {
       </select>
       </div>
       <div class="assets-filter-field">
-        <label class="assets-visually-hidden" for="asset-filter-localidad">Localidad</label>
+        <label class="assets-visually-hidden" for="asset-filter-localidad">Código de localidad</label>
         <select class="form-control assets-filter-control" id="asset-filter-localidad" onchange="AssetsModule.setFilter('localidad',this.value)">
-        <option value="">Todas las localidades</option>
+        <option value="">Todos los códigos de localidad</option>
         ${localidades.map(l=>`<option value="${l}" ${this.filter.localidad===l?'selected':''}>${l}</option>`).join('')}
       </select>
       </div>
@@ -202,7 +202,7 @@ const AssetsModule = {
         <table class="assets-table">
           <thead><tr>
             <th scope="col" class="assets-col-status"><span class="assets-visually-hidden">Estado visual</span><span aria-hidden="true">•</span></th><th scope="col">Código</th><th scope="col">Tipo</th><th scope="col">Marca / Modelo</th><th scope="col">Año</th>
-            <th scope="col">Placa</th><th scope="col">Ubicación</th><th scope="col">Área</th><th scope="col">Localidad</th><th scope="col">Departamento</th>
+            <th scope="col">Placa</th><th scope="col">Ubicación</th><th scope="col">Área</th><th scope="col">Código de localidad</th><th scope="col">Departamento</th>
             <th scope="col">Responsable</th><th scope="col">Estado</th><th scope="col">Medidor</th><th scope="col">Acciones</th>
           </tr></thead>
           <tbody>
@@ -250,7 +250,7 @@ const AssetsModule = {
       <div class="assets-v2-detail-section">
         ${[
           ['Placa',sel.plate||'—'],['Serie',sel.serial||'—'],['Ubicación',sel.location||'—'],
-          ['Área',sel.area||'—'],['Localidad',sel.localidad||'—'],['Departamento',sel.departamento||'—'],
+          ['Área',sel.area||'—'],['Código de localidad',sel.localidad||'—'],['Departamento',sel.departamento||'—'],
           ['Responsable',sel.responsible||'—'],['Usuario',sel.usuario||'—'],
           ['Kilometraje',sel.currentKm>0?fmtKm(sel.currentKm):'—'],['Horómetro',sel.currentHours>0?fmtHours(sel.currentHours):'—'],
           ['Inspección',sel.inspectionDate||'—']
@@ -291,7 +291,7 @@ const AssetsModule = {
         <div class="asset-meta-item"><div class="asset-meta-label">Placa</div><div class="asset-meta-value">${a.plate||'—'}</div></div>
         <div class="asset-meta-item"><div class="asset-meta-label">Ubicación</div><div class="asset-meta-value">${a.location||'—'}</div></div>
         <div class="asset-meta-item"><div class="asset-meta-label">Área</div><div class="asset-meta-value">${a.area||'—'}</div></div>
-        <div class="asset-meta-item"><div class="asset-meta-label">Localidad</div><div class="asset-meta-value">${a.localidad||'—'}</div></div>
+        <div class="asset-meta-item"><div class="asset-meta-label">Código de localidad</div><div class="asset-meta-value">${a.localidad||'—'}</div></div>
         <div class="asset-meta-item"><div class="asset-meta-label">Depto.</div><div class="asset-meta-value">${a.departamento||'—'}</div></div>
       </div>
       <div class="asset-card-footer assets-v2-card-footer">
@@ -387,8 +387,8 @@ const AssetsModule = {
         <input class="form-control" id="af-area" value="${v.area||''}" placeholder="Área operativa">
       </div>
       <div class="form-group">
-        <label class="form-label" for="af-localidad">Localidad</label>
-        <input class="form-control" id="af-localidad" value="${v.localidad||''}" placeholder="Ciudad / Localidad">
+        <label class="form-label" for="af-localidad">Código de localidad</label>
+        <input class="form-control" id="af-localidad" value="${v.localidad||''}" placeholder="Código de localidad">
       </div>
       <div class="form-group">
         <label class="form-label" for="af-departamento">Departamento</label>

@@ -50,6 +50,7 @@ const ReportsModule = {
           <button class="btn btn-primary" onclick="ReportsModule.exportPDF()">📄 Exportar PDF</button>
         </div>
       </div>
+      ${this.reportType === 'assets' ? `<div class="text-sm text-muted" style="margin-top:8px">El Excel incluye Reporte, Criterios y Desglose Mensual por activo.</div>` : ''}
     </div>` : `
     <!-- Filters: only controls with real effect for the active category are rendered -->
     <div class="card mb-16 reports-v2-filter-card reports-v2-filter-card--${this.reportType}">
@@ -76,9 +77,9 @@ const ReportsModule = {
         </div>` : ''}
         ${this.reportType==='assets' ? `
         <div class="form-group">
-          <label class="form-label" for="rf-locality">Localidad</label>
+          <label class="form-label" for="rf-locality">Código de localidad</label>
           <select class="form-control" id="rf-locality" onchange="ReportsModule.setFilter('locality',this.value)">
-            <option value="">Todas las localidades</option>
+            <option value="">Todos los códigos de localidad</option>
             ${this._localityOptions().map(l=>`<option value="${l}" ${this.filter.locality===l?'selected':''}>${l}</option>`).join('')}
           </select>
         </div>` : ''}
@@ -125,6 +126,7 @@ const ReportsModule = {
           <input class="form-control" type="date" id="rf-to" value="${this.filter.dateTo}" onchange="ReportsModule.setFilter('dateTo',this.value)">
         </div>` : ''}
       </div>
+      ${this.reportType === 'assets' ? `<div class="text-sm text-muted" style="margin-top:8px">Código de localidad: código operativo del activo. Ubicación indica la ciudad o sede.</div>` : ''}
       <div class="reports-v2-filter-hint text-sm text-muted" id="rep-filter-hint">${this._filterHintText()}</div>
       <div class="flex-between mt-8 reports-v2-filter-footer" style="gap:10px">
         <div class="text-sm text-muted reports-v2-result-count" role="status" id="rep-count"></div>
@@ -185,7 +187,7 @@ const ReportsModule = {
 
   _localityLabel(locality = this.filter.locality) {
     const value = typeof locality === 'string' ? locality.trim() : '';
-    return value || 'Todas las localidades';
+    return value || 'Todos los códigos de localidad';
   },
 
   _filterHintText() {
@@ -196,7 +198,7 @@ const ReportsModule = {
       kpis: 'Indicadores globales no afectados por los filtros',
     };
     const criteria = this.reportType==='assets'
-      ? ` · Localidad: ${this._localityLabel()} · Período de Costos: ${this._costMonthLabel(this.filter.costMonth)}`
+      ? ` · Código de localidad: ${this._localityLabel()} · Período de Costos: ${this._costMonthLabel(this.filter.costMonth)}`
       : '';
     return `${hints[this.reportType]||''}${criteria}`;
   },
@@ -376,7 +378,7 @@ const ReportsModule = {
           ['Fuera de Servicio',out,'registros filtrados','reports-v2-kpi--danger','🔴'],
         ].map(([l,v,c,m,i])=>`<div class="reports-v2-kpi ${m}"><div class="reports-v2-kpi-icon" aria-hidden="true">${i}</div><div class="reports-v2-kpi-value">${v}</div><div class="reports-v2-kpi-label">${l}</div><div class="reports-v2-kpi-context">${c}</div></div>`).join('')}</div>`;
         const costMap = this._assetMaintenanceCostMap(this.filter.costMonth);
-        html = `<div class="reports-v2-table-wrap reports-v2-table--assets">` + this.tableHTML(['Código','Tipo','Marca','Modelo','Año','Placa','Ubicación','Localidad','Estado','Medidor','Gasto de Mantenimiento'],
+        html = `<div class="reports-v2-table-wrap reports-v2-table--assets">` + this.tableHTML(['Código','Tipo','Marca','Modelo','Año','Placa','Ubicación','Código de localidad','Estado','Medidor','Gasto de Mantenimiento'],
           data.map(a=>{ const e = costMap.get(String(a.id)); const v = e ? e.totalMaintenanceCost : 0; const h = DB.fmtCurrency(v); return [a.code,a.type,a.brand,a.model,a.year,a.plate||'—',a.location||'—',a.localidad||'—',a.status,a.currentKm>0?fmtKm(a.currentKm):fmtHours(a.currentHours),{t:`Gasto de Mantenimiento: ${h}`,h,c:'reports-v2-cost'}]; })) + `</div>`;
         break;
       }
@@ -603,7 +605,7 @@ const ReportsModule = {
       case 'assets': {
         const costMap = this._assetMaintenanceCostMap(this.filter.costMonth);
         criteria = this._assetExportCriteria(data, costMap);
-        headers = ['Código','Tipo','Marca','Modelo','Año','Placa','Serie','Ubicación','Localidad','Responsable','Estado','Gasto de Mantenimiento'];
+        headers = ['Código','Tipo','Marca','Modelo','Año','Placa','Serie','Ubicación','Código de localidad','Responsable','Estado','Gasto de Mantenimiento'];
         rows = data.map(a=>{ const e = costMap.get(String(a.id)); const v = e ? e.totalMaintenanceCost : 0; return [a.code,a.type,a.brand,a.model,a.year,a.plate,a.serial,a.location,a.localidad,a.responsible,a.status,Number.isFinite(v) ? v : 0]; });
         break;
       }
@@ -637,7 +639,7 @@ const ReportsModule = {
           ['Criterio','Valor'],
           ['Reporte','Activos'],
           ['Tipo de detalle','Mensual por activo'],
-          ['Localidad',criteria.locality],
+          ['Código de localidad',criteria.locality],
           ['Período de Costos',criteria.period],
           ['Período incluido', this.filter.costMonth ? criteria.period : 'Todos los meses con movimiento'],
           ['Registros',criteria.records],
@@ -652,7 +654,7 @@ const ReportsModule = {
         const wsCriteria = XLSX.utils.aoa_to_sheet([
           ['Criterio','Valor'],
           ['Reporte','Activos'],
-          ['Localidad',criteria.locality],
+          ['Código de localidad',criteria.locality],
           ['Período de Costos',criteria.period],
           ['Registros',criteria.records],
           ['Total Gasto de Mantenimiento',criteria.totalCost],
@@ -661,7 +663,7 @@ const ReportsModule = {
         XLSX.utils.book_append_sheet(wb, wsCriteria, 'Criterios');
       }
       if (this.reportType === 'assets') {
-        const monthlyHeaders = ['Código','Tipo','Marca','Modelo','Placa','Ubicación','Localidad','Responsable','Estado','Período','Año','Mes','Gasto Preventivo','Gasto Correctivo','Total Mensual'];
+        const monthlyHeaders = ['Código','Tipo','Marca','Modelo','Placa','Ubicación','Código de localidad','Responsable','Estado','Período','Año','Mes','Gasto Preventivo','Gasto Correctivo','Total Mensual'];
         const monthlySheetRows = monthlyRows.slice();
         monthlySheetRows.push(['TOTAL GENERAL','','','','','','','','','','','',monthlyTotalPreventive,monthlyTotalCorrective,monthlyTotal]);
         const wsMonthly = XLSX.utils.aoa_to_sheet([monthlyHeaders, ...monthlySheetRows]);
@@ -713,10 +715,10 @@ const ReportsModule = {
       case 'assets': {
         const costMap = this._assetMaintenanceCostMap(this.filter.costMonth);
         const criteria = this._assetExportCriteria(data, costMap);
-        criteriaHtml = `<p class="report-criteria"><strong>Localidad:</strong> ${esc(criteria.locality)} · <strong>Período de Costos:</strong> ${esc(criteria.period)} · <strong>Registros:</strong> ${esc(criteria.records)} · <strong>Total Gastos:</strong> ${esc(DB.fmtCurrency(criteria.totalCost))}</p>`;
+        criteriaHtml = `<p class="report-criteria"><strong>Código de localidad:</strong> ${esc(criteria.locality)} · <strong>Período de Costos:</strong> ${esc(criteria.period)} · <strong>Registros:</strong> ${esc(criteria.records)} · <strong>Total Gastos:</strong> ${esc(DB.fmtCurrency(criteria.totalCost))}</p>`;
         tableHtml = `<table border="1" cellpadding="6" style="border-collapse:collapse;width:100%;font-size:10px;table-layout:fixed">
           <colgroup>${['8%','9%','10%','10%','5%','8%','11%','11%','10%','18%'].map(w=>`<col style="width:${w}">`).join('')}</colgroup>
-          <thead><tr style="background:#1a56db;color:#fff">${['Código','Tipo','Marca','Modelo','Año','Placa','Ubicación','Localidad','Estado','Gasto de Mantenimiento'].map(h=>`<th>${h}</th>`).join('')}</tr></thead>
+          <thead><tr style="background:#1a56db;color:#fff">${['Código','Tipo','Marca','Modelo','Año','Placa','Ubicación','Código de localidad','Estado','Gasto de Mantenimiento'].map(h=>`<th>${h}</th>`).join('')}</tr></thead>
           <tbody>${data.map(a=>{ const e = costMap.get(String(a.id)); const v = e ? e.totalMaintenanceCost : 0; return `<tr><td>${esc(a.code)}</td><td>${esc(a.type)}</td><td>${esc(a.brand)}</td><td>${esc(a.model)}</td><td>${esc(a.year)}</td><td>${esc(a.plate||'—')}</td><td>${esc(a.location||'—')}</td><td>${esc(a.localidad||'—')}</td><td>${esc(a.status)}</td><td style="text-align:right">${esc(DB.fmtCurrency(v))}</td></tr>`; }).join('')}</tbody>
         </table>`;
         break;

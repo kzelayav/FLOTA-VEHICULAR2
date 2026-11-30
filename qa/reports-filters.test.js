@@ -338,7 +338,7 @@
       assertEqual(kpiValues(), ['2', '1', '1', '0'], 'KPIs con Localidad Managua');
       assertEqual(document.getElementById('rep-count').textContent.trim(), '2 registros encontrados', 'Conteo con Localidad');
       const headers = tableHeaders();
-      assertEqual(headers.slice(0, 11), ['Código', 'Tipo', 'Marca', 'Modelo', 'Año', 'Placa', 'Ubicación', 'Localidad', 'Estado', 'Medidor', 'Gasto de Mantenimiento'], 'Encabezados de tabla');
+      assertEqual(headers.slice(0, 11), ['Código', 'Tipo', 'Marca', 'Modelo', 'Año', 'Placa', 'Ubicación', 'Código de localidad', 'Estado', 'Medidor', 'Gasto de Mantenimiento'], 'Encabezados de tabla');
       let rows = tableRows();
       assertEqual(rows.length, 2, 'Filas con Localidad Managua');
       let first = rowCells(rows[0]);
@@ -374,12 +374,12 @@
     await test('La leyenda de filtros refleja Localidad y Período', () => {
       resetReports();
       const hint = document.getElementById('rep-filter-hint');
-      assertIncludes(hint.textContent, 'Todas las localidades', 'Leyenda inicial de Localidad');
+      assertIncludes(hint.textContent, 'Todos los códigos de localidad', 'Leyenda inicial de Código de localidad');
       assertIncludes(hint.textContent, 'Total histórico', 'Leyenda inicial de Período');
       ReportsModule.filter.locality = 'Managua';
       ReportsModule.filter.costMonth = '2026-11';
       ReportsModule.renderPreview();
-      assertIncludes(hint.textContent, 'Localidad: Managua', 'Leyenda debe actualizar Localidad');
+      assertIncludes(hint.textContent, 'Código de localidad: Managua', 'Leyenda debe actualizar Código de localidad');
       assertIncludes(hint.textContent, 'Período de Costos: Noviembre 2026', 'Leyenda debe actualizar Período');
     });
 
@@ -412,7 +412,7 @@
       assertEqual(kpiValues(), ['6', '4', '1', '1'], 'KPIs después de limpiar');
       assertEqual(tableRows().length, 6, 'Tabla después de limpiar');
       const hint = document.getElementById('rep-filter-hint').textContent;
-      assertIncludes(hint, 'Todas las localidades', 'Leyenda después de limpiar');
+      assertIncludes(hint, 'Todos los códigos de localidad', 'Leyenda después de limpiar');
       assertIncludes(hint, 'Total histórico', 'Período después de limpiar');
     });
 
@@ -444,7 +444,7 @@
       assertEqual(state.workbook.sheets.map(sheet => sheet.name), ['Reporte', 'Criterios', 'Desglose Mensual'], 'Nombres de hojas');
       const report = state.workbook.sheets[0].ws;
       assertEqual(report.rows.length, 3, 'Encabezado + dos activos filtrados');
-      assertEqual(report.rows[0].slice(0, 12), ['Código', 'Tipo', 'Marca', 'Modelo', 'Año', 'Placa', 'Serie', 'Ubicación', 'Localidad', 'Responsable', 'Estado', 'Gasto de Mantenimiento'], 'Encabezados Excel');
+      assertEqual(report.rows[0].slice(0, 12), ['Código', 'Tipo', 'Marca', 'Modelo', 'Año', 'Placa', 'Serie', 'Ubicación', 'Código de localidad', 'Responsable', 'Estado', 'Gasto de Mantenimiento'], 'Encabezados Excel');
       assertEqual(report.rows[1][0], 'FL-001', 'Primer activo Excel');
       assertEqual(report.rows[1][8], 'Managua', 'Localidad Excel A1');
       assertEqual(report.rows[1][11], 100, 'Costo mensual Excel A1');
@@ -456,7 +456,7 @@
         ['Criterio', 'Valor'],
         ['Reporte', 'Activos'],
         ['Tipo de detalle', 'Mensual por activo'],
-        ['Localidad', 'Managua'],
+        ['Código de localidad', 'Managua'],
         ['Período de Costos', 'Noviembre 2026'],
         ['Período incluido', 'Noviembre 2026'],
         ['Registros', 2],
@@ -467,7 +467,7 @@
       ], 'Hoja de criterios Excel');
       const monthly = state.workbook.sheets[2].ws;
       assertEqual(monthly.rows.length, 4, 'Encabezado + dos filas mensuales + total');
-      assertEqual(monthly.rows[0], ['Código', 'Tipo', 'Marca', 'Modelo', 'Placa', 'Ubicación', 'Localidad', 'Responsable', 'Estado', 'Período', 'Año', 'Mes', 'Gasto Preventivo', 'Gasto Correctivo', 'Total Mensual'], 'Encabezados de desglose mensual');
+      assertEqual(monthly.rows[0], ['Código', 'Tipo', 'Marca', 'Modelo', 'Placa', 'Ubicación', 'Código de localidad', 'Responsable', 'Estado', 'Período', 'Año', 'Mes', 'Gasto Preventivo', 'Gasto Correctivo', 'Total Mensual'], 'Encabezados de desglose mensual');
       assertEqual(monthly.rows[1][0], 'FL-001', 'Primer activo del desglose');
       assertEqual(monthly.rows[1][9], 'Noviembre 2026', 'Período del desglose');
       assertEqual(monthly.rows[1][12], 100, 'Gasto preventivo mensual A1');
@@ -491,11 +491,11 @@
       const lines = csv.split('\n');
       assertEqual(download.filename, 'reporte-flota-assets.csv', 'Nombre CSV');
       assertEqual(download.mimeType, 'text/csv', 'MIME CSV');
-      assertEqual(lines[0], '"Código","Tipo","Marca","Modelo","Año","Placa","Serie","Ubicación","Localidad","Responsable","Estado","Gasto de Mantenimiento"', 'Los encabezados deben estar en la línea 1');
+      assertEqual(lines[0], '"Código","Tipo","Marca","Modelo","Año","Placa","Serie","Ubicación","Código de localidad","Responsable","Estado","Gasto de Mantenimiento"', 'Los encabezados deben estar en la línea 1');
       assert(!csv.includes('"Reporte","Activos"'), 'No debe haber preámbulo de criterios');
       assert(!csv.includes('"Período de Costos"'), 'No debe haber metadatos antes del encabezado');
       assert(!csv.includes('"Registros"'), 'No debe haber conteo antes del encabezado');
-      assertIncludes(csv, '"Localidad"', 'Encabezado Localidad CSV');
+      assertIncludes(csv, '"Código de localidad"', 'Encabezado Código de localidad CSV');
       assertIncludes(csv, '"Gasto de Mantenimiento"', 'Encabezado de gasto CSV');
       assertIncludes(csv, '"FL-001"', 'Activo A1 CSV');
       assertIncludes(csv, '"FL-002"', 'Activo A2 CSV');
@@ -541,11 +541,11 @@
       const fakeWin = withFakePrintWindow(() => ReportsModule.exportPDF());
       assert(fakeWin, 'Debe abrirse la ventana de impresión');
       const html = fakeWin.document.html;
-      assertIncludes(html, '<strong>Localidad:</strong> Managua', 'Criterio Localidad PDF');
+      assertIncludes(html, '<strong>Código de localidad:</strong> Managua', 'Criterio Código de localidad PDF');
       assertIncludes(html, '<strong>Período de Costos:</strong> Noviembre 2026', 'Criterio Período PDF');
       assertIncludes(html, '<strong>Registros:</strong> 2', 'Criterio Registros PDF');
       assertIncludes(html, 'Total Gastos:</strong> C$ 175.00', 'Criterio Total PDF');
-      assertIncludes(html, '<th>Localidad</th>', 'Columna Localidad PDF');
+      assertIncludes(html, '<th>Código de localidad</th>', 'Columna Código de localidad PDF');
       assertIncludes(html, 'FL-001', 'Activo A1 PDF');
       assertIncludes(html, 'FL-002', 'Activo A2 PDF');
       assertIncludes(html, '100.00', 'Costo A1 PDF');
@@ -579,7 +579,7 @@
         assertIncludes(html, '&quot;Especial&quot;', 'Modelo escapado');
         assertIncludes(html, 'O&#39;Brien', 'Placa escapada');
         assertIncludes(html, 'Norte &amp; Centro', 'Ubicación y Localidad escapadas');
-        assertIncludes(html, '<strong>Localidad:</strong> Norte &amp; Centro', 'Criterio Localidad escapado');
+        assertIncludes(html, '<strong>Código de localidad:</strong> Norte &amp; Centro', 'Criterio Código de localidad escapado');
         assertIncludes(html, '<strong>Período de Costos:</strong> Noviembre 2026', 'Criterio Período conservado');
         assertIncludes(html, 'Total Gastos:</strong> C$ 100.00', 'Criterio Total conservado');
         assertIncludes(html, 'operativo &lt;script&gt;alert(1)&lt;/script&gt;', 'Estado escapado');
@@ -596,7 +596,7 @@
         assertIncludes(text, '"Especial"', 'Texto legítimo de Modelo');
         assertIncludes(text, "O'Brien", 'Texto legítimo de Placa');
         assertIncludes(text, '<img src=x onerror=alert(1)>', 'Texto legítimo del código');
-        assertIncludes(text, 'Localidad:', 'Criterios PDF conservados');
+        assertIncludes(text, 'Código de localidad:', 'Criterios PDF conservados');
         assertIncludes(text, 'Noviembre 2026', 'Período PDF conservado');
         assertEqual(parsed.querySelectorAll('th').length, 10, 'Columnas PDF conservadas');
         assertEqual(parsed.querySelectorAll('col').length, 10, 'Anchos PDF conservados');
