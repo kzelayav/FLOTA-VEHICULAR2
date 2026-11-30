@@ -1029,8 +1029,9 @@
 .reports-v2-table tbody tr { transition: background var(--transition); }
 .reports-v2-table tbody tr:hover { background: var(--table-row-hover); }
 .reports-v2-table td:first-child { font-weight: 600; }
-.reports-v2-table--assets td:nth-child(8) { font-weight: 600; }
-.reports-v2-table--assets { min-width: 960px; }
+.reports-v2-table--assets td:nth-child(9) { font-weight: 600; }
+.reports-v2-table--assets { min-width: 0; }
+.reports-v2-table--assets .reports-v2-table { min-width: 1080px; }
 .reports-v2-cost {
   text-align: right;
   white-space: nowrap;
@@ -1045,8 +1046,16 @@
    ==================================================== */
 
 /* ── Category-specific filter grids ── */
+.reports-v2-filter-header {
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.reports-v2-filter-grid select.form-control {
+  padding-left: 12px;
+  padding-right: 28px;
+}
 .reports-v2-filter-grid--assets {
-  grid-template-columns: minmax(260px, 2fr) repeat(5, minmax(150px, 1fr));
+  grid-template-columns: minmax(240px, 2fr) repeat(3, minmax(150px, 1fr));
 }
 .reports-v2-filter-grid--assets .form-group {
   min-width: 0;

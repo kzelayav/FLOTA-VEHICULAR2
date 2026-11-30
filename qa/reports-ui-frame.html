@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>QA visual — marco de viewport</title>
+  <style>
+    html, body { margin: 0; padding: 0; background: #dfe4ee; }
+    body { padding: 16px; }
+    .frame-label { font: 600 12px system-ui, sans-serif; color: #3c4658; margin-bottom: 8px; }
+    iframe { display: block; border: 0; background: #fff; box-shadow: 0 8px 24px rgba(15, 23, 42, .15); }
+  </style>
+</head>
+<body>
+  <div class="frame-label" id="frame-label"></div>
+  <iframe id="frame" title="Reportes en viewport de prueba"></iframe>
+  <script>
+    const params = new URLSearchParams(location.search);
+    const width = Math.max(320, Math.min(1600, parseInt(params.get('w') || '390', 10) || 390));
+    const theme = params.get('theme') === 'dark' ? 'dark' : 'light';
+    const frame = document.getElementById('frame');
+    frame.width = String(width);
+    frame.height = '1100';
+    frame.src = `reports-ui.html?theme=${theme}`;
+    document.getElementById('frame-label').textContent = `Viewport ${width}px · tema ${theme}`;
+  </script>
+</body>
+</html>

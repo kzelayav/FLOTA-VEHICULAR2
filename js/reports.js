@@ -3,7 +3,7 @@
    ==================================================== */
 
 const ReportsModule = {
-  filter: { dateFrom:'', dateTo:'', plant:'', type:'', responsible:'', status:'', asset:'', costMonth:'' },
+  filter: { dateFrom:'', dateTo:'', plant:'', locality:'', type:'', responsible:'', status:'', asset:'', costMonth:'' },
   reportType: 'assets',
 
   render() {
@@ -20,12 +20,6 @@ const ReportsModule = {
       ['corrective','⚠️ Correctivo',`${corrTotal}`],
       ['kpis','📊 KPIs','Global'],
     ];
-    const hints = {
-      assets: 'Filtros disponibles para activos',
-      preventive: 'Fechas, activo y planta aplican al reporte preventivo',
-      corrective: 'Fechas, activo, planta y estado aplican al reporte correctivo',
-      kpis: 'Indicadores globales no afectados por los filtros',
-    };
     return `
     <div class="page-header reports-v2-header">
       <div class="page-header-left">
@@ -48,7 +42,7 @@ const ReportsModule = {
     ${this.reportType==='kpis' ? `
     <!-- Export-only footer: KPIs category renders no filter surface -->
     <div class="card mb-16 reports-v2-filter-card reports-v2-exportonly">
-      <div class="reports-v2-filter-hint text-sm text-muted">${hints[this.reportType]||''}</div>
+      <div class="reports-v2-filter-hint text-sm text-muted">${this._filterHintText()}</div>
       <div class="flex-between mt-8 reports-v2-filter-footer" style="gap:10px">
         <div class="text-sm text-muted reports-v2-result-count" role="status" id="rep-count"></div>
         <div class="reports-v2-export-actions" style="display:flex;gap:10px">
@@ -59,13 +53,14 @@ const ReportsModule = {
     </div>` : `
     <!-- Filters: only controls with real effect for the active category are rendered -->
     <div class="card mb-16 reports-v2-filter-card reports-v2-filter-card--${this.reportType}">
-      <div class="card-header">
+      <div class="card-header reports-v2-filter-header">
         <div class="card-title">🔍 Filtros del Reporte</div>
+        <button type="button" class="btn btn-outline btn-sm" onclick="ReportsModule.clearFilters()">✖ Limpiar filtros</button>
       </div>
       <div class="form-grid reports-v2-filter-grid reports-v2-filter-grid--${this.reportType}">
         ${(this.reportType==='assets' || this.reportType==='preventive' || this.reportType==='corrective') ? `
         <div class="form-group">
-        <label class="form-label">Activo (búsqueda)</label>
+        <label class="form-label" for="rf-asset">Activo (búsqueda)</label>
         <input class="form-control" id="rf-asset" list="rf-assets-list" placeholder="Código, placa, marca o modelo..." value="${this.filter.asset}" oninput="ReportsModule.setFilter('asset',this.value)">
         <datalist id="rf-assets-list">
           ${DB.getAssets().map(a=>`<option value="${a.code}">${[a.plate,a.brand,a.model].filter(Boolean).join(' · ')||a.code}</option>`).join('')}
@@ -73,36 +68,44 @@ const ReportsModule = {
       </div>` : ''}
         ${(this.reportType==='assets' || this.reportType==='preventive' || this.reportType==='corrective') ? `
       <div class="form-group">
-        <label class="form-label">Planta</label>
-        <select class="form-control" onchange="ReportsModule.setFilter('plant',this.value)">
+        <label class="form-label" for="rf-plant">Planta</label>
+        <select class="form-control" id="rf-plant" onchange="ReportsModule.setFilter('plant',this.value)">
             <option value="">Todas las plantas</option>
             ${['Planta Norte','Planta Sur','Bodega Central','Finca Sur'].map(p=>`<option ${this.filter.plant===p?'selected':''}>${p}</option>`).join('')}
           </select>
         </div>` : ''}
         ${this.reportType==='assets' ? `
         <div class="form-group">
-          <label class="form-label">Tipo de Equipo</label>
-          <select class="form-control" onchange="ReportsModule.setFilter('type',this.value)">
+          <label class="form-label" for="rf-locality">Localidad</label>
+          <select class="form-control" id="rf-locality" onchange="ReportsModule.setFilter('locality',this.value)">
+            <option value="">Todas las localidades</option>
+            ${this._localityOptions().map(l=>`<option value="${l}" ${this.filter.locality===l?'selected':''}>${l}</option>`).join('')}
+          </select>
+        </div>` : ''}
+        ${this.reportType==='assets' ? `
+        <div class="form-group">
+          <label class="form-label" for="rf-type">Tipo de Equipo</label>
+          <select class="form-control" id="rf-type" onchange="ReportsModule.setFilter('type',this.value)">
             <option value="">Todos los tipos</option>
             ${['Camión','Camioneta','Carro','Motocicleta','Montacarga','Cabezal','Remolque','Tractor','Generador','Equipo Industrial'].map(t=>`<option ${this.filter.type===t?'selected':''}>${t}</option>`).join('')}
           </select>
         </div>` : ''}
         ${(this.reportType==='assets' || this.reportType==='corrective') ? `
         <div class="form-group">
-          <label class="form-label">Estado</label>
-          <select class="form-control" onchange="ReportsModule.setFilter('status',this.value)">
+          <label class="form-label" for="rf-status">Estado</label>
+          <select class="form-control" id="rf-status" onchange="ReportsModule.setFilter('status',this.value)">
             <option value="">Todos</option>
-            <option value="operativo">Operativo</option>
-            <option value="mantenimiento">Mantenimiento</option>
-            <option value="fuera">Fuera de Servicio</option>
-            <option value="done">Completado</option>
-            <option value="overdue">Vencido</option>
+            <option value="operativo" ${this.filter.status==='operativo'?'selected':''}>Operativo</option>
+            <option value="mantenimiento" ${this.filter.status==='mantenimiento'?'selected':''}>Mantenimiento</option>
+            <option value="fuera" ${this.filter.status==='fuera'?'selected':''}>Fuera de Servicio</option>
+            <option value="done" ${this.filter.status==='done'?'selected':''}>Completado</option>
+            <option value="overdue" ${this.filter.status==='overdue'?'selected':''}>Vencido</option>
           </select>
         </div>` : ''}
         ${this.reportType==='assets' ? `
         <div class="form-group">
-          <label class="form-label">Responsable</label>
-          <input class="form-control" id="rf-resp" placeholder="Nombre..." onchange="ReportsModule.setFilter('responsible',this.value)">
+          <label class="form-label" for="rf-resp">Responsable</label>
+          <input class="form-control" id="rf-resp" placeholder="Nombre..." value="${this.filter.responsible}" onchange="ReportsModule.setFilter('responsible',this.value)">
         </div>` : ''}
         ${this.reportType==='assets' ? `
         <div class="form-group">
@@ -114,15 +117,15 @@ const ReportsModule = {
         </div>` : ''}
         ${(this.reportType==='preventive' || this.reportType==='corrective') ? `
         <div class="form-group">
-          <label class="form-label">Fecha Desde</label>
+          <label class="form-label" for="rf-from">Fecha Desde</label>
           <input class="form-control" type="date" id="rf-from" value="${this.filter.dateFrom}" onchange="ReportsModule.setFilter('dateFrom',this.value)">
         </div>
         <div class="form-group">
-          <label class="form-label">Fecha Hasta</label>
+          <label class="form-label" for="rf-to">Fecha Hasta</label>
           <input class="form-control" type="date" id="rf-to" value="${this.filter.dateTo}" onchange="ReportsModule.setFilter('dateTo',this.value)">
         </div>` : ''}
       </div>
-      <div class="reports-v2-filter-hint text-sm text-muted">${hints[this.reportType]||''}${this.reportType==='assets' ? ` · Período de Costos: ${this._costMonthLabel(this.filter.costMonth)}` : ''}</div>
+      <div class="reports-v2-filter-hint text-sm text-muted" id="rep-filter-hint">${this._filterHintText()}</div>
       <div class="flex-between mt-8 reports-v2-filter-footer" style="gap:10px">
         <div class="text-sm text-muted reports-v2-result-count" role="status" id="rep-count"></div>
         <div class="reports-v2-export-actions" style="display:flex;gap:10px">
@@ -150,29 +153,97 @@ const ReportsModule = {
     this.renderPreview();
   },
 
+  clearFilters() {
+    this.filter = { dateFrom:'', dateTo:'', plant:'', locality:'', type:'', responsible:'', status:'', asset:'', costMonth:'' };
+    if (typeof App !== 'undefined' && App && typeof App.navigate === 'function') {
+      App.navigate('reports');
+    } else {
+      const container = document.getElementById('page-container');
+      if (container) {
+        container.innerHTML = this.render();
+        this.init();
+      } else {
+        this.renderPreview();
+      }
+    }
+  },
+
+  _normalizeLocality(value) {
+    return typeof value === 'string' ? value.trim().toLowerCase() : '';
+  },
+
+  _localityOptions() {
+    const byKey = new Map();
+    DB.getAssets().forEach(a => {
+      const raw = a && typeof a.localidad === 'string' ? a.localidad.trim() : '';
+      if (!raw) return;
+      const key = raw.toLowerCase();
+      if (!byKey.has(key)) byKey.set(key, raw);
+    });
+    return [...byKey.values()].sort((a, b) => a.localeCompare(b, 'es', { sensitivity: 'base' }));
+  },
+
+  _localityLabel(locality = this.filter.locality) {
+    const value = typeof locality === 'string' ? locality.trim() : '';
+    return value || 'Todas las localidades';
+  },
+
+  _filterHintText() {
+    const hints = {
+      assets: 'Filtros disponibles para activos',
+      preventive: 'Fechas, activo y planta aplican al reporte preventivo',
+      corrective: 'Fechas, activo, planta y estado aplican al reporte correctivo',
+      kpis: 'Indicadores globales no afectados por los filtros',
+    };
+    const criteria = this.reportType==='assets'
+      ? ` · Localidad: ${this._localityLabel()} · Período de Costos: ${this._costMonthLabel(this.filter.costMonth)}`
+      : '';
+    return `${hints[this.reportType]||''}${criteria}`;
+  },
+
   _costMonthOptions() {
     const months = new Set();
     const addDate = (d) => {
       if (!d || typeof d !== 'string') return;
-      const t = d.trim();
-      if (!/^\d{4}-\d{2}-\d{2}$/.test(t)) return;
-      const parsed = DB._parseLocalDate ? DB._parseLocalDate(t) : null;
+      const parsed = DB._parseLocalDate ? DB._parseLocalDate(d) : null;
       if (!parsed) return;
-      months.add(t.substring(0, 7));
+      months.add(`${parsed.getFullYear()}-${String(parsed.getMonth() + 1).padStart(2, '0')}`);
     };
     DB.getPreventive().forEach(p => addDate(p.lastDoneDate));
-    DB.getCorrective().forEach(c => addDate(c.failureDate));
+    DB.getCorrective().forEach(c => addDate(c.repairDate));
     return [...months].sort().reverse();
   },
 
   _costMonthLabel(costMonth) {
     if (!costMonth) return 'Total histórico';
-    const m = /^(\d{4})-(\d{2})$/.exec(costMonth || '');
+    const m = /^(\d{4})-(\d{2})$/.exec(String(costMonth).trim());
     if (!m) return 'Total histórico';
     const names = ['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
     const idx = parseInt(m[2], 10) - 1;
-    if (idx < 0 || idx > 11) return 'Total histórico';
-    return `${names[idx]} ${m[1]}`;
+    const year = parseInt(m[1], 10);
+    if (year < 1900 || year > 2100 || idx < 0 || idx > 11) return 'Total histórico';
+    return `${names[idx]} ${year}`;
+  },
+
+  _costMonthRange(costMonth) {
+    const m = /^(\d{4})-(\d{2})$/.exec(typeof costMonth === 'string' ? costMonth.trim() : '');
+    if (!m) return null;
+    const year = parseInt(m[1], 10);
+    const month = parseInt(m[2], 10);
+    if (year < 1900 || year > 2100 || month < 1 || month > 12) return null;
+    return {
+      year,
+      month,
+      start: new Date(year, month - 1, 1),
+      end: new Date(year, month, 1),
+    };
+  },
+
+  _financialDateFor(record) {
+    if (!record) return '';
+    return record.tipo === 'correctivo'
+      ? (record.repairDate || '')
+      : (record.lastDoneDate || '');
   },
 
   _assetMaintenanceCostMap(costMonth) {
@@ -191,20 +262,13 @@ const ReportsModule = {
       if (a && a.id) map.set(String(a.id), { preventiveCost: 0, correctiveCost: 0, totalMaintenanceCost: 0 });
     });
     const isHistorical = !costMonth;
-    let ym = null;
-    if (!isHistorical) {
-      const m = /^(\d{4})-(\d{2})$/.exec(costMonth || '');
-      if (!m) return map;
-      ym = { y: parseInt(m[1], 10), mo: parseInt(m[2], 10) };
-      if (!(ym.mo >= 1 && ym.mo <= 12)) return map;
-    }
+    const range = isHistorical ? null : this._costMonthRange(costMonth);
+    if (!isHistorical && !range) return map;
     const inMonth = (dateStr) => {
       if (!dateStr || typeof dateStr !== 'string') return false;
-      const t = dateStr.trim();
-      if (!/^\d{4}-\d{2}-\d{2}$/.test(t)) return false;
-      const d = DB._parseLocalDate(t);
+      const d = DB._parseLocalDate(dateStr.trim());
       if (!d) return false;
-      return d.getFullYear() === ym.y && (d.getMonth() + 1) === ym.mo;
+      return d >= range.start && d < range.end;
     };
     const resolveAsset = (r) => {
       if (r && r.assetId && byId.has(String(r.assetId))) return byId.get(String(r.assetId));
@@ -215,26 +279,24 @@ const ReportsModule = {
     DB.getPreventive().forEach(p => {
       const a = resolveAsset(p);
       if (!a || !map.has(String(a.id))) return;
-      if (!isHistorical && !inMonth(p.lastDoneDate)) return;
+      if (!isHistorical && !inMonth(this._financialDateFor(p))) return;
       const ev = DB.getMaintenanceCost(p);
       const v = ev && ev.isIncluded ? ev.value : 0;
       if (!Number.isFinite(v)) return;
       const e = map.get(String(a.id));
-      const add = Number.isFinite(v) ? v : 0;
-      e.preventiveCost += add;
-      e.totalMaintenanceCost += add;
+      e.preventiveCost += v;
+      e.totalMaintenanceCost += v;
     });
     DB.getCorrective().forEach(c => {
       const a = resolveAsset(c);
       if (!a || !map.has(String(a.id))) return;
-      if (!isHistorical && !inMonth(c.failureDate)) return;
+      if (!isHistorical && !inMonth(this._financialDateFor(c))) return;
       const ev = DB.getMaintenanceCost(c);
       const v = ev && ev.isIncluded ? ev.value : 0;
       if (!Number.isFinite(v)) return;
       const e = map.get(String(a.id));
-      const add = Number.isFinite(v) ? v : 0;
-      e.correctiveCost += add;
-      e.totalMaintenanceCost += add;
+      e.correctiveCost += v;
+      e.totalMaintenanceCost += v;
     });
     return map;
   },
@@ -254,6 +316,10 @@ const ReportsModule = {
         if (f.type)    data = data.filter(a=>a.type===f.type);
         if (f.status)  data = data.filter(a=>a.status===f.status);
         if (f.plant)   data = data.filter(a=>a.location===f.plant);
+        if (f.locality) {
+          const locality = this._normalizeLocality(f.locality);
+          data = data.filter(a => this._normalizeLocality(a.localidad) === locality);
+        }
         if (f.responsible) data = data.filter(a=>a.responsible?.toLowerCase().includes(f.responsible.toLowerCase()));
         if (f.asset) {
           const q = f.asset.toLowerCase();
@@ -285,6 +351,8 @@ const ReportsModule = {
     if (countEl) countEl.textContent = this.reportType==='kpis'
       ? 'Indicadores globales (sin filtros aplicados)'
       : `${data.length} registro${data.length===1?'':'s'} encontrado${data.length===1?'':'s'}`;
+    const hintEl = document.getElementById('rep-filter-hint');
+    if (hintEl) hintEl.textContent = this._filterHintText();
 
     const modeOf = (items) => {
       const counts = {};
@@ -308,8 +376,8 @@ const ReportsModule = {
           ['Fuera de Servicio',out,'registros filtrados','reports-v2-kpi--danger','🔴'],
         ].map(([l,v,c,m,i])=>`<div class="reports-v2-kpi ${m}"><div class="reports-v2-kpi-icon" aria-hidden="true">${i}</div><div class="reports-v2-kpi-value">${v}</div><div class="reports-v2-kpi-label">${l}</div><div class="reports-v2-kpi-context">${c}</div></div>`).join('')}</div>`;
         const costMap = this._assetMaintenanceCostMap(this.filter.costMonth);
-        html = `<div class="reports-v2-table-wrap reports-v2-table--assets">` + this.tableHTML(['Código','Tipo','Marca','Modelo','Año','Placa','Ubicación','Estado','Medidor','Gasto de Mantenimiento'],
-          data.map(a=>{ const e = costMap.get(String(a.id)); const v = e ? e.totalMaintenanceCost : 0; const h = DB.fmtCurrency(v); return [a.code,a.type,a.brand,a.model,a.year,a.plate||'—',a.location||'—',a.status,a.currentKm>0?fmtKm(a.currentKm):fmtHours(a.currentHours),{t:`Gasto de Mantenimiento: ${h}`,h,c:'reports-v2-cost'}]; })) + `</div>`;
+        html = `<div class="reports-v2-table-wrap reports-v2-table--assets">` + this.tableHTML(['Código','Tipo','Marca','Modelo','Año','Placa','Ubicación','Localidad','Estado','Medidor','Gasto de Mantenimiento'],
+          data.map(a=>{ const e = costMap.get(String(a.id)); const v = e ? e.totalMaintenanceCost : 0; const h = DB.fmtCurrency(v); return [a.code,a.type,a.brand,a.model,a.year,a.plate||'—',a.location||'—',a.localidad||'—',a.status,a.currentKm>0?fmtKm(a.currentKm):fmtHours(a.currentHours),{t:`Gasto de Mantenimiento: ${h}`,h,c:'reports-v2-cost'}]; })) + `</div>`;
         break;
       }
       case 'preventive': {
@@ -419,15 +487,40 @@ const ReportsModule = {
     }
   },
 
+  _assetExportCriteria(data, costMap) {
+    const totalCost = data.reduce((sum, a) => {
+      const entry = costMap && costMap.get(String(a.id));
+      const value = entry && Number.isFinite(entry.totalMaintenanceCost) ? entry.totalMaintenanceCost : 0;
+      return sum + value;
+    }, 0);
+    return {
+      locality: this._localityLabel(),
+      period: this._costMonthLabel(this.filter.costMonth),
+      records: data.length,
+      totalCost,
+    };
+  },
+
+  _escapeHtml(value) {
+    if (value === null || value === undefined) return '';
+    return String(value)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  },
+
   exportExcel() {
     const data  = this.getFilteredData();
     if (!data.length) { showToast('Sin datos para exportar','error'); return; }
-    let headers, rows;
+    let headers, rows, criteria = null;
     switch(this.reportType) {
       case 'assets': {
         const costMap = this._assetMaintenanceCostMap(this.filter.costMonth);
-        headers = ['Código','Tipo','Marca','Modelo','Año','Placa','Serie','Ubicación','Responsable','Estado','Gasto de Mantenimiento'];
-        rows = data.map(a=>{ const e = costMap.get(String(a.id)); const v = e ? e.totalMaintenanceCost : 0; return [a.code,a.type,a.brand,a.model,a.year,a.plate,a.serial,a.location,a.responsible,a.status,Number.isFinite(v) ? v : 0]; });
+        criteria = this._assetExportCriteria(data, costMap);
+        headers = ['Código','Tipo','Marca','Modelo','Año','Placa','Serie','Ubicación','Localidad','Responsable','Estado','Gasto de Mantenimiento'];
+        rows = data.map(a=>{ const e = costMap.get(String(a.id)); const v = e ? e.totalMaintenanceCost : 0; return [a.code,a.type,a.brand,a.model,a.year,a.plate,a.serial,a.location,a.localidad,a.responsible,a.status,Number.isFinite(v) ? v : 0]; });
         break;
       }
       case 'preventive':
@@ -446,12 +539,28 @@ const ReportsModule = {
     // Use SheetJS if available, else CSV fallback
     if (window.XLSX) {
       const ws = XLSX.utils.aoa_to_sheet([headers, ...rows]);
+      if (this.reportType === 'assets') {
+        ws['!cols'] = [{wch:12},{wch:14},{wch:14},{wch:16},{wch:6},{wch:12},{wch:20},{wch:18},{wch:18},{wch:18},{wch:14},{wch:24}];
+      }
       const wb = XLSX.utils.book_new();
       XLSX.utils.book_append_sheet(wb, ws, 'Reporte');
+      if (criteria) {
+        const wsCriteria = XLSX.utils.aoa_to_sheet([
+          ['Criterio','Valor'],
+          ['Reporte','Activos'],
+          ['Localidad',criteria.locality],
+          ['Período de Costos',criteria.period],
+          ['Registros',criteria.records],
+          ['Total Gasto de Mantenimiento',criteria.totalCost],
+        ]);
+        wsCriteria['!cols'] = [{wch:30},{wch:28}];
+        XLSX.utils.book_append_sheet(wb, wsCriteria, 'Criterios');
+      }
       XLSX.writeFile(wb, `reporte-flota-${this.reportType}-${new Date().toISOString().split('T')[0]}.xlsx`);
       showToast('Excel exportado correctamente','success');
     } else {
-      const csv = [headers, ...rows].map(r=>r.map(c=>`"${String(c||'').replace(/"/g,'""')}"`).join(',')).join('\n');
+      // CSV fallback: headers must stay on line 1 for tabular compatibility.
+      const csv = [headers, ...rows].map(r=>r.map(c=>`"${c===null||c===undefined?'':String(c).replace(/"/g,'""')}"`).join(',')).join('\n');
       downloadFile(csv,`reporte-flota-${this.reportType}.csv`,'text/csv');
       showToast('CSV exportado (instale SheetJS para Excel nativo)','warning');
     }
@@ -463,28 +572,35 @@ const ReportsModule = {
 
     // Build a print-friendly page
     const printWin = window.open('','_blank','width=900,height=700');
+    if (!printWin) { showToast('Permita ventanas emergentes para exportar el PDF','error'); return; }
     const cur  = DB.getCurrencySymbol(DB.getSettings().currency);
+    const reportLabel = { assets:'Activos', preventive:'Mantenimiento Preventivo', corrective:'Correctivo', kpis:'KPIs' }[this.reportType] || this.reportType;
+    const esc = (value) => this._escapeHtml(value);
     let tableHtml = '';
+    let criteriaHtml = '';
 
     switch(this.reportType) {
       case 'assets': {
         const costMap = this._assetMaintenanceCostMap(this.filter.costMonth);
-        tableHtml = `<table border="1" cellpadding="6" style="border-collapse:collapse;width:100%;font-size:12px">
-          <thead><tr style="background:#1a56db;color:#fff">${['Código','Tipo','Marca','Modelo','Año','Placa','Ubicación','Estado','Gasto de Mantenimiento'].map(h=>`<th>${h}</th>`).join('')}</tr></thead>
-          <tbody>${data.map(a=>{ const e = costMap.get(String(a.id)); const v = e ? e.totalMaintenanceCost : 0; return `<tr><td>${a.code}</td><td>${a.type}</td><td>${a.brand}</td><td>${a.model}</td><td>${a.year}</td><td>${a.plate||'—'}</td><td>${a.location||'—'}</td><td>${a.status}</td><td style="text-align:right">${DB.fmtCurrency(v)}</td></tr>`; }).join('')}</tbody>
+        const criteria = this._assetExportCriteria(data, costMap);
+        criteriaHtml = `<p class="report-criteria"><strong>Localidad:</strong> ${esc(criteria.locality)} · <strong>Período de Costos:</strong> ${esc(criteria.period)} · <strong>Registros:</strong> ${esc(criteria.records)} · <strong>Total Gastos:</strong> ${esc(DB.fmtCurrency(criteria.totalCost))}</p>`;
+        tableHtml = `<table border="1" cellpadding="6" style="border-collapse:collapse;width:100%;font-size:10px;table-layout:fixed">
+          <colgroup>${['8%','9%','10%','10%','5%','8%','11%','11%','10%','18%'].map(w=>`<col style="width:${w}">`).join('')}</colgroup>
+          <thead><tr style="background:#1a56db;color:#fff">${['Código','Tipo','Marca','Modelo','Año','Placa','Ubicación','Localidad','Estado','Gasto de Mantenimiento'].map(h=>`<th>${h}</th>`).join('')}</tr></thead>
+          <tbody>${data.map(a=>{ const e = costMap.get(String(a.id)); const v = e ? e.totalMaintenanceCost : 0; return `<tr><td>${esc(a.code)}</td><td>${esc(a.type)}</td><td>${esc(a.brand)}</td><td>${esc(a.model)}</td><td>${esc(a.year)}</td><td>${esc(a.plate||'—')}</td><td>${esc(a.location||'—')}</td><td>${esc(a.localidad||'—')}</td><td>${esc(a.status)}</td><td style="text-align:right">${esc(DB.fmtCurrency(v))}</td></tr>`; }).join('')}</tbody>
         </table>`;
         break;
       }
       case 'preventive':
         tableHtml = `<table border="1" cellpadding="6" style="border-collapse:collapse;width:100%;font-size:12px">
           <thead><tr style="background:#1a56db;color:#fff">${['Activo','Servicio','Fecha','Medidor','Costo','Técnico','Observaciones','Planta'].map(h=>`<th>${h}</th>`).join('')}</tr></thead>
-          <tbody>${data.map(p=>`<tr><td>${p.assetCode}</td><td>${p.type}</td><td>${fmtDate(p.lastDoneDate)}</td><td>${p.lastDoneKm?fmtKm(p.lastDoneKm):fmtHours(p.lastDoneHours)}</td><td>${DB.fmtCurrency(p.cost||0)}</td><td>${p.techName||'—'}</td><td>${p.observations||'—'}</td><td>${p.plant||'—'}</td></tr>`).join('')}</tbody>
+          <tbody>${data.map(p=>`<tr><td>${esc(p.assetCode)}</td><td>${esc(p.type)}</td><td>${esc(fmtDate(p.lastDoneDate))}</td><td>${esc(p.lastDoneKm?fmtKm(p.lastDoneKm):fmtHours(p.lastDoneHours))}</td><td>${esc(DB.fmtCurrency(p.cost||0))}</td><td>${esc(p.techName||'—')}</td><td>${esc(p.observations||'—')}</td><td>${esc(p.plant||'—')}</td></tr>`).join('')}</tbody>
         </table>`;
         break;
       case 'corrective':
         tableHtml = `<table border="1" cellpadding="6" style="border-collapse:collapse;width:100%;font-size:12px">
           <thead><tr style="background:#1a56db;color:#fff">${['Activo','Fecha Falla','Categoría','Tiempo Muerto','Proveedor','Observaciones','Costo Total'].map(h=>`<th>${h}</th>`).join('')}</tr></thead>
-          <tbody>${data.map(c=>`<tr><td>${c.assetCode}</td><td>${fmtDate(c.failureDate)}</td><td>${c.failureCategory||'—'}</td><td>${fmtHours(c.downtimeHours)}</td><td>${c.provider||'—'}</td><td>${c.description||'—'}</td><td>${DB.fmtCurrency((c.laborCost||0)+(c.partsCost||0))}</td></tr>`).join('')}</tbody>
+          <tbody>${data.map(c=>`<tr><td>${esc(c.assetCode)}</td><td>${esc(fmtDate(c.failureDate))}</td><td>${esc(c.failureCategory||'—')}</td><td>${esc(fmtHours(c.downtimeHours))}</td><td>${esc(c.provider||'—')}</td><td>${esc(c.description||'—')}</td><td>${esc(DB.fmtCurrency((c.laborCost||0)+(c.partsCost||0)))}</td></tr>`).join('')}</tbody>
         </table>`;
         break;
       case 'kpis': {
@@ -497,24 +613,25 @@ const ReportsModule = {
                ['% Preventivo',`${k.preventPct}%`],['Correctivo',`${k.correctivePct}%`],
                ['Equipos Operativos',k.operativeAssets],['Fuera de Servicio',k.failedAssets],
                ['Fallas Este Año',k.totalCorrectiveThisYear],['Costo/Hora',`${cur} ${k.costPerHr}`],['Costo/Km',`${cur} ${k.costPerKm}`]
-            ].map(([l,v])=>`<tr><td>${l}</td><td>${v}</td></tr>`).join('')}
+            ].map(([l,v])=>`<tr><td>${l}</td><td>${esc(v)}</td></tr>`).join('')}
           </tbody>
         </table>`;
         break;
       }
       default:
-        tableHtml = `<p>${data.length} registros — ver pantalla para detalle</p>`;
+        tableHtml = `<p>${esc(data.length)} registros — ver pantalla para detalle</p>`;
     }
 
     printWin.document.write(`<!DOCTYPE html><html><head>
-      <title>Reporte Flota — ${new Date().toLocaleDateString('es')}</title>
-      <style>body{font-family:Arial,sans-serif;padding:20px;color:#111}h1{color:#1a56db}table{border-collapse:collapse}td,th{padding:6px 10px;border:1px solid #ccc}th{background:#1a56db;color:#fff}</style>
+      <title>Reporte Flota — ${esc(new Date().toLocaleDateString('es'))}</title>
+      <style>body{font-family:Arial,sans-serif;padding:20px;color:#111}h1{color:#1a56db}table{border-collapse:collapse}td,th{padding:6px 10px;border:1px solid #ccc;overflow-wrap:anywhere;word-break:break-word}th{background:#1a56db;color:#fff}.report-criteria{font-size:12px}</style>
     </head><body>
       <h1>🚛 Gestión Integral de Mantenimiento de Flota</h1>
-      <p>Reporte: <strong>${this.reportType}</strong> — Fecha: ${new Date().toLocaleDateString('es')}</p>
+      <p>Reporte: <strong>${esc(reportLabel)}</strong> — Fecha: ${esc(new Date().toLocaleDateString('es'))}</p>
+      ${criteriaHtml}
       <hr>
       ${tableHtml}
-      <p style="margin-top:20px;color:#666;font-size:11px">Generado por Fleet Management System — ${new Date().toLocaleString('es')}</p>
+      <p style="margin-top:20px;color:#666;font-size:11px">Generado por Fleet Management System — ${esc(new Date().toLocaleString('es'))}</p>
     </body></html>`);
     printWin.document.close();
     setTimeout(()=>{ printWin.print(); }, 500);

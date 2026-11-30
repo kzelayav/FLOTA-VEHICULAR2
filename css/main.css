@@ -819,6 +819,7 @@ ul { list-style: none; }
 #main-content {
   margin-left: var(--sidebar-w);
   flex: 1;
+  min-width: 0;
   min-height: 100vh;
   transition: margin-left var(--transition);
   display: flex;

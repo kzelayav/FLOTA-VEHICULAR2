@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>QA — Filtros de Reportes</title>
+  <style>
+    :root { color-scheme: light; }
+    body { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; margin: 0; padding: 24px; background: #f5f7fb; color: #172033; }
+    h1 { margin: 0 0 6px; font-size: 22px; }
+    .muted { color: #5b6475; font-size: 13px; }
+    #qa-summary { margin: 18px 0; padding: 14px 16px; border-radius: 10px; background: #fff; border: 1px solid #d8deea; font-weight: 700; }
+    #qa-summary.pass { border-color: #1f9d55; background: #effaf3; color: #17663a; }
+    #qa-summary.fail { border-color: #d64545; background: #fff1f1; color: #a32626; }
+    #qa-results { display: grid; gap: 8px; margin-bottom: 24px; }
+    .qa-test { padding: 10px 12px; border-radius: 8px; background: #fff; border-left: 4px solid #1f9d55; box-shadow: 0 1px 2px rgba(15, 23, 42, .06); }
+    .qa-test.fail { border-left-color: #d64545; }
+    .qa-test-name { font-weight: 650; }
+    .qa-test-error { margin-top: 4px; color: #a32626; font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: 12px; white-space: pre-wrap; }
+    #qa-page { border-top: 1px dashed #c6cede; padding-top: 20px; }
+    #qa-page .reports-v2-filter-card { box-shadow: none; }
+  </style>
+</head>
+<body>
+  <h1>QA — Filtros Localidad y Período de Costos</h1>
+  <p class="muted">Pruebas de integración sin dependencias sobre <code>js/data.js</code> y <code>js/reports.js</code>.</p>
+  <div id="qa-summary">Ejecutando pruebas…</div>
+  <div id="qa-results"></div>
+  <div id="qa-page"></div>
+
+  <script src="../js/data.js"></script>
+  <script src="../js/reports.js"></script>
+  <script src="./reports-fixtures.js"></script>
+  <script src="./reports-filters.test.js"></script>
+</body>
+</html>

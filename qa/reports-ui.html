@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>QA visual — Reportes</title>
+  <script>
+    (function () {
+      try {
+        var params = new URLSearchParams(location.search);
+        var theme = params.get('theme');
+        if (theme !== 'light' && theme !== 'dark') {
+          theme = localStorage.getItem('fleet_theme') || 'light';
+        }
+        document.documentElement.dataset.theme = theme;
+        document.documentElement.style.colorScheme = theme;
+      } catch (error) {
+        document.documentElement.dataset.theme = 'light';
+        document.documentElement.style.colorScheme = 'light';
+      }
+    })();
+  </script>
+  <link rel="stylesheet" href="../css/main.css?v=qa4">
+  <link rel="stylesheet" href="../css/dashboard.css?v=qa4">
+  <link rel="stylesheet" href="../css/modules.css?v=qa4">
+  <link rel="stylesheet" href="../css/responsive.css?v=qa4">
+</head>
+<body>
+  <div id="app-wrapper">
+    <aside id="sidebar" role="navigation" aria-label="Menú principal">
+      <div class="sidebar-header">
+        <div class="sidebar-logo">
+          <svg class="sidebar-logo-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <path d="M18 8h1a4 4 0 0 1 0 8h-1M10 8h-1a4 4 0 0 0 0 8h1"/>
+            <path d="M14 10v4a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-4"/>
+          </svg>
+          <div class="sidebar-brand">
+            <div class="sidebar-title">Flota Vehicular ECOM</div>
+            <div class="sidebar-subtitle">Gestión de Mantenimiento</div>
+          </div>
+        </div>
+      </div>
+      <nav class="sidebar-nav" aria-label="Secciones">
+        <div class="nav-section-label">Análisis</div>
+        <div class="nav-item active" role="button" tabindex="0" aria-current="page">
+          <span class="nav-icon">📄</span><span class="nav-label">Reportes</span>
+        </div>
+      </nav>
+      <div class="sidebar-footer">
+        <div class="user-card" role="button" tabindex="0" aria-label="Usuario de prueba">
+          <div class="user-card-avatar">QA</div>
+          <div class="user-card-info">
+            <div class="user-card-name">Usuario QA</div>
+            <div class="user-card-role">Administrador</div>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <div id="main-content">
+      <header id="header" role="banner">
+        <button class="header-menu-btn" id="btn-toggle-sidebar-mobile" aria-label="Abrir menú" aria-expanded="false" aria-controls="sidebar">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+        </button>
+        <div class="header-title">
+          <h1 id="header-title">Reportes</h1>
+          <p id="header-sub">Reportes y exportaciones</p>
+        </div>
+        <div class="header-actions">
+          <button class="theme-toggle" id="theme-toggle" type="button" aria-label="Cambiar tema" title="Cambiar tema">
+            <svg class="theme-icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/>
+              <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/>
+              <line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/>
+              <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/>
+            </svg>
+            <svg class="theme-icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+            </svg>
+          </button>
+        </div>
+      </header>
+      <main id="page-container" role="main"></main>
+    </div>
+  </div>
+
+  <script src="../js/data.js?v=qa4"></script>
+  <script src="../js/reports.js?v=qa4"></script>
+  <script src="./reports-fixtures.js"></script>
+  <script>
+    window.showToast = function (message, type) { console.log('[toast]', type, message); };
+    window.Auth = { canDelete: function () { return false; } };
+    window.fmtKm = function (value) { return Number(value).toLocaleString('es-NI') + ' km'; };
+    window.fmtHours = function (value) { return Number(value).toLocaleString('es-NI') + ' h'; };
+    window.fmtDate = function (value) { return value || '—'; };
+    window.fmtNumber = function (value, decimals) {
+      return Number(value).toLocaleString('es-NI', { minimumFractionDigits: decimals || 0, maximumFractionDigits: decimals || 0 });
+    };
+    window.downloadFile = function () {};
+
+    window.App = {
+      navigate: function (moduleId) {
+        if (moduleId !== 'reports') return;
+        var container = document.getElementById('page-container');
+        container.innerHTML = ReportsModule.render();
+        ReportsModule.init();
+        window.scrollTo(0, 0);
+      }
+    };
+
+    document.getElementById('theme-toggle').addEventListener('click', function () {
+      var next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+      document.documentElement.dataset.theme = next;
+      document.documentElement.style.colorScheme = next;
+      try { localStorage.setItem('fleet_theme', next); } catch (error) {}
+      this.setAttribute('aria-label', next === 'dark' ? 'Cambiar a tema claro' : 'Cambiar a tema oscuro');
+    });
+
+    window.QA_installReportsFixture();
+    ReportsModule.reportType = 'assets';
+    ReportsModule.filter = {
+      dateFrom: '', dateTo: '', plant: '', locality: 'Managua', type: '',
+      responsible: '', status: '', asset: '', costMonth: '2026-11',
+    };
+    window.App.navigate('reports');
+  </script>
+</body>
+</html>
