@@ -501,6 +501,90 @@ const ReportsModule = {
     };
   },
 
+  _assetMonthlyBreakdownRows(data) {
+    const allowed = new Set((data || []).map(a => String(a && a.id)));
+    const byId = new Map((data || []).map(a => [String(a && a.id), a]));
+    const byCode = new Map();
+    (data || []).forEach(a => {
+      if (a && typeof a.code === 'string') {
+        const key = a.code.trim().toLowerCase();
+        if (key && !byCode.has(key)) byCode.set(key, a);
+      }
+    });
+    const resolveAsset = (record) => {
+      if (record && record.assetId !== undefined && record.assetId !== null && byId.has(String(record.assetId))) {
+        return byId.get(String(record.assetId));
+      }
+      const code = record && typeof record.assetCode === 'string' ? record.assetCode.trim().toLowerCase() : '';
+      if (code && byCode.has(code)) return byCode.get(code);
+      return null;
+    };
+    const range = this.filter.costMonth ? this._costMonthRange(this.filter.costMonth) : null;
+    const monthNames = ['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
+    const buckets = new Map();
+    const addRecord = (asset, dateStr, kind, value) => {
+      const d = DB._parseLocalDate(typeof dateStr === 'string' ? dateStr.trim() : '');
+      if (!d) return;
+      if (range && !(d >= range.start && d < range.end)) return;
+      const year = d.getFullYear();
+      const monthIndex = d.getMonth();
+      const ym = `${year}-${String(monthIndex + 1).padStart(2, '0')}`;
+      const key = `${String(asset.id)}|${ym}`;
+      if (!buckets.has(key)) {
+        buckets.set(key, {
+          asset,
+          ym,
+          year,
+          monthIndex,
+          preventive: 0,
+          corrective: 0,
+        });
+      }
+      const bucket = buckets.get(key);
+      if (kind === 'preventive') bucket.preventive += value;
+      else bucket.corrective += value;
+    };
+    DB.getPreventive().forEach(record => {
+      const asset = resolveAsset(record);
+      if (!asset || !allowed.has(String(asset.id))) return;
+      const evaluation = DB.getMaintenanceCost(record);
+      const value = evaluation && evaluation.isIncluded && Number.isFinite(evaluation.value) ? evaluation.value : 0;
+      addRecord(asset, this._financialDateFor(record), 'preventive', value);
+    });
+    DB.getCorrective().forEach(record => {
+      const asset = resolveAsset(record);
+      if (!asset || !allowed.has(String(asset.id))) return;
+      const evaluation = DB.getMaintenanceCost(record);
+      const value = evaluation && evaluation.isIncluded && Number.isFinite(evaluation.value) ? evaluation.value : 0;
+      addRecord(asset, this._financialDateFor(record), 'corrective', value);
+    });
+    return [...buckets.values()]
+      .filter(bucket => Number.isFinite(bucket.preventive + bucket.corrective) && (bucket.preventive + bucket.corrective) !== 0)
+      .sort((a, b) => {
+        const codeA = String(a.asset && a.asset.code || '');
+        const codeB = String(b.asset && b.asset.code || '');
+        if (codeA !== codeB) return codeA.localeCompare(codeB, 'es', { sensitivity: 'base' });
+        return b.ym.localeCompare(a.ym);
+      })
+      .map(bucket => ([
+        bucket.asset.code,
+        bucket.asset.type,
+        bucket.asset.brand,
+        bucket.asset.model,
+        bucket.asset.plate,
+        bucket.asset.location,
+        bucket.asset.localidad,
+        bucket.asset.responsible,
+        bucket.asset.status,
+        this._costMonthLabel(bucket.ym),
+        bucket.year,
+        monthNames[bucket.monthIndex],
+        bucket.preventive,
+        bucket.corrective,
+        bucket.preventive + bucket.corrective,
+      ]));
+  },
+
   _escapeHtml(value) {
     if (value === null || value === undefined) return '';
     return String(value)
@@ -544,7 +628,27 @@ const ReportsModule = {
       }
       const wb = XLSX.utils.book_new();
       XLSX.utils.book_append_sheet(wb, ws, 'Reporte');
-      if (criteria) {
+      const monthlyRows = this.reportType === 'assets' ? this._assetMonthlyBreakdownRows(data) : [];
+      const monthlyTotalPreventive = monthlyRows.reduce((sum, row) => sum + (Number(row[12]) || 0), 0);
+      const monthlyTotalCorrective = monthlyRows.reduce((sum, row) => sum + (Number(row[13]) || 0), 0);
+      const monthlyTotal = monthlyRows.reduce((sum, row) => sum + (Number(row[14]) || 0), 0);
+      if (criteria && this.reportType === 'assets') {
+        const wsCriteria = XLSX.utils.aoa_to_sheet([
+          ['Criterio','Valor'],
+          ['Reporte','Activos'],
+          ['Tipo de detalle','Mensual por activo'],
+          ['Localidad',criteria.locality],
+          ['Período de Costos',criteria.period],
+          ['Período incluido', this.filter.costMonth ? criteria.period : 'Todos los meses con movimiento'],
+          ['Registros',criteria.records],
+          ['Filas mensuales',monthlyRows.length],
+          ['Total Gasto Preventivo',monthlyTotalPreventive],
+          ['Total Gasto Correctivo',monthlyTotalCorrective],
+          ['Total Gasto de Mantenimiento',criteria.totalCost],
+        ]);
+        wsCriteria['!cols'] = [{wch:32},{wch:34}];
+        XLSX.utils.book_append_sheet(wb, wsCriteria, 'Criterios');
+      } else if (criteria) {
         const wsCriteria = XLSX.utils.aoa_to_sheet([
           ['Criterio','Valor'],
           ['Reporte','Activos'],
@@ -555,6 +659,32 @@ const ReportsModule = {
         ]);
         wsCriteria['!cols'] = [{wch:30},{wch:28}];
         XLSX.utils.book_append_sheet(wb, wsCriteria, 'Criterios');
+      }
+      if (this.reportType === 'assets') {
+        const monthlyHeaders = ['Código','Tipo','Marca','Modelo','Placa','Ubicación','Localidad','Responsable','Estado','Período','Año','Mes','Gasto Preventivo','Gasto Correctivo','Total Mensual'];
+        const monthlySheetRows = monthlyRows.slice();
+        monthlySheetRows.push(['TOTAL GENERAL','','','','','','','','','','','',monthlyTotalPreventive,monthlyTotalCorrective,monthlyTotal]);
+        const wsMonthly = XLSX.utils.aoa_to_sheet([monthlyHeaders, ...monthlySheetRows]);
+        wsMonthly['!cols'] = [{wch:12},{wch:14},{wch:14},{wch:16},{wch:12},{wch:18},{wch:12},{wch:18},{wch:14},{wch:20},{wch:8},{wch:12},{wch:18},{wch:18},{wch:18}];
+        const cellRef = (r, c) => {
+          let n = c + 1;
+          let letters = '';
+          while (n > 0) {
+            const rem = (n - 1) % 26;
+            letters = String.fromCharCode(65 + rem) + letters;
+            n = Math.floor((n - 1) / 26);
+          }
+          return letters + r;
+        };
+        [12, 13, 14].forEach(col => {
+          for (let r = 1; r <= monthlySheetRows.length; r++) {
+            const cell = wsMonthly[cellRef(r, col)];
+            if (cell && typeof cell.v === 'number') cell.z = '"C$" #,##0.00';
+          }
+        });
+        try { wsMonthly['!autofilter'] = { ref: `A1:O${monthlySheetRows.length + 1}` }; } catch (e) {}
+        try { wsMonthly['!freeze'] = { xSplit: 0, ySplit: 1, topLeftCell: 'A2', activePane: 'bottomLeft' }; } catch (e) {}
+        XLSX.utils.book_append_sheet(wb, wsMonthly, 'Desglose Mensual');
       }
       XLSX.writeFile(wb, `reporte-flota-${this.reportType}-${new Date().toISOString().split('T')[0]}.xlsx`);
       showToast('Excel exportado correctamente','success');

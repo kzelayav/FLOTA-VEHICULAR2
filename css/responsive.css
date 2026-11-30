@@ -492,6 +492,12 @@
   .reports-v2-table-shell { overflow-x: auto; }
 }
 
+/* ── 769–900px: two-column KPI and filters ── */
+@media (max-width: 900px) and (min-width: 769px) {
+  .reports-v2-kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .reports-v2-kpi-grid--global { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
 /* ── ≤768px: stacked header, scrollable tabs, 2-col KPI, 1-col filters ── */
 @media (max-width: 768px) {
   .reports-v2-header { flex-direction: column; }

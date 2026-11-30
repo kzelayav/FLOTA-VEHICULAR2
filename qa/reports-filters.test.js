@@ -440,8 +440,8 @@
       ReportsModule.exportExcel();
       assert(state.filename && state.filename.startsWith('reporte-flota-assets-'), 'Nombre de archivo Excel inesperado');
       assert(state.filename.endsWith('.xlsx'), 'El archivo debe ser XLSX');
-      assertEqual(state.workbook.sheets.length, 2, 'Debe haber hojas Reporte y Criterios');
-      assertEqual(state.workbook.sheets.map(sheet => sheet.name), ['Reporte', 'Criterios'], 'Nombres de hojas');
+      assertEqual(state.workbook.sheets.length, 3, 'Debe haber hojas Reporte, Criterios y Desglose Mensual');
+      assertEqual(state.workbook.sheets.map(sheet => sheet.name), ['Reporte', 'Criterios', 'Desglose Mensual'], 'Nombres de hojas');
       const report = state.workbook.sheets[0].ws;
       assertEqual(report.rows.length, 3, 'Encabezado + dos activos filtrados');
       assertEqual(report.rows[0].slice(0, 12), ['Código', 'Tipo', 'Marca', 'Modelo', 'Año', 'Placa', 'Serie', 'Ubicación', 'Localidad', 'Responsable', 'Estado', 'Gasto de Mantenimiento'], 'Encabezados Excel');
@@ -455,11 +455,32 @@
       assertEqual(criteria.rows, [
         ['Criterio', 'Valor'],
         ['Reporte', 'Activos'],
+        ['Tipo de detalle', 'Mensual por activo'],
         ['Localidad', 'Managua'],
         ['Período de Costos', 'Noviembre 2026'],
+        ['Período incluido', 'Noviembre 2026'],
         ['Registros', 2],
+        ['Filas mensuales', 2],
+        ['Total Gasto Preventivo', 100],
+        ['Total Gasto Correctivo', 75],
         ['Total Gasto de Mantenimiento', 175],
       ], 'Hoja de criterios Excel');
+      const monthly = state.workbook.sheets[2].ws;
+      assertEqual(monthly.rows.length, 4, 'Encabezado + dos filas mensuales + total');
+      assertEqual(monthly.rows[0], ['Código', 'Tipo', 'Marca', 'Modelo', 'Placa', 'Ubicación', 'Localidad', 'Responsable', 'Estado', 'Período', 'Año', 'Mes', 'Gasto Preventivo', 'Gasto Correctivo', 'Total Mensual'], 'Encabezados de desglose mensual');
+      assertEqual(monthly.rows[1][0], 'FL-001', 'Primer activo del desglose');
+      assertEqual(monthly.rows[1][9], 'Noviembre 2026', 'Período del desglose');
+      assertEqual(monthly.rows[1][12], 100, 'Gasto preventivo mensual A1');
+      assertEqual(monthly.rows[1][13], 0, 'Gasto correctivo mensual A1');
+      assertEqual(monthly.rows[1][14], 100, 'Total mensual A1');
+      assertEqual(monthly.rows[2][0], 'FL-002', 'Segundo activo del desglose');
+      assertEqual(monthly.rows[2][12], 0, 'Gasto preventivo mensual A2');
+      assertEqual(monthly.rows[2][13], 75, 'Gasto correctivo mensual A2');
+      assertEqual(monthly.rows[2][14], 75, 'Total mensual A2');
+      assertEqual(monthly.rows[3][0], 'TOTAL GENERAL', 'Fila de total general');
+      assertEqual(monthly.rows[3][12], 100, 'Total preventivo general');
+      assertEqual(monthly.rows[3][13], 75, 'Total correctivo general');
+      assertEqual(monthly.rows[3][14], 175, 'Total mensual general');
     });
 
     await test('CSV de respaldo: encabezados en línea 1, Localidad y misma data', () => {
