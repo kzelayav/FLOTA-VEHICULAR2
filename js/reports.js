@@ -50,7 +50,6 @@ const ReportsModule = {
           <button class="btn btn-primary" onclick="ReportsModule.exportPDF()">📄 Exportar PDF</button>
         </div>
       </div>
-      ${this.reportType === 'assets' ? `<div class="text-sm text-muted" style="margin-top:8px">El Excel incluye Reporte, Criterios y Desglose Mensual por activo.</div>` : ''}
     </div>` : `
     <!-- Filters: only controls with real effect for the active category are rendered -->
     <div class="card mb-16 reports-v2-filter-card reports-v2-filter-card--${this.reportType}">
@@ -135,6 +134,7 @@ const ReportsModule = {
           <button class="btn btn-primary" onclick="ReportsModule.exportPDF()">📄 Exportar PDF</button>
         </div>
       </div>
+      ${this.reportType === 'assets' ? `<div class="text-sm text-muted" style="margin-top:8px">El Excel incluye Reporte, Criterios y Desglose Mensual por activo.</div>` : ''}
     </div>
 
     <!-- Report preview -->
