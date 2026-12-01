@@ -127,7 +127,7 @@ const CorrectiveModule = {
     showModal('cm-modal-placeholder', title, `
     <div class="form-grid">
       <div class="form-group">
-        <label class="form-label">Activo (Escribe para buscar) *</label>
+        <label class="form-label" for="cmf-asset-search">Activo (Escribe para buscar) *</label>
         <input type="text" class="form-control" id="cmf-asset-search" list="cmf-asset-list" placeholder="🔍 Escribe código, marca o modelo..." oninput="CorrectiveModule.onAssetChange()" value="${v.assetId ? (assets.find(a=>a.id===v.assetId)?.code + ' — ' + assets.find(a=>a.id===v.assetId)?.brand + ' ' + assets.find(a=>a.id===v.assetId)?.model) : ''}">
         <datalist id="cmf-asset-list">
           ${assets.map(a=>`<option value="${a.code} — ${a.brand} ${a.model}">${a.type}</option>`).join('')}
@@ -135,58 +135,58 @@ const CorrectiveModule = {
         <input type="hidden" id="cmf-asset" value="${v.assetId||''}">
       </div>
       <div class="form-group">
-        <label class="form-label">Fecha de Falla *</label>
+        <label class="form-label" for="cmf-faildate">Fecha de Falla *</label>
         <input class="form-control" type="date" id="cmf-faildate" value="${v.failureDate}">
       </div>
       <div class="form-group">
-        <label class="form-label">Categoría de Avería</label>
+        <label class="form-label" for="cmf-category">Categoría de Avería</label>
         <select class="form-control" id="cmf-category">
           ${['Mecánica','Eléctrica','Hidráulica','Neumática','Transmisión','Motor','Carrocería','Otro'].map(c=>`<option ${v.failureCategory===c?'selected':''}>${c}</option>`).join('')}
         </select>
       </div>
       <div class="form-group">
-        <label class="form-label">Horas Fuera de Servicio</label>
+        <label class="form-label" for="cmf-downtime">Horas Fuera de Servicio</label>
         <input class="form-control" type="number" id="cmf-downtime" value="${v.downtimeHours||0}" min="0" step="0.5">
       </div>
       <div class="form-group">
-        <label class="form-label">Fecha de Reparación</label>
+        <label class="form-label" for="cmf-repairdate">Fecha de Reparación</label>
         <input class="form-control" type="date" id="cmf-repairdate" value="${v.repairDate||''}">
       </div>
       <div class="form-group">
-        <label class="form-label" id="cmf-meter-label">${meterLabel}</label>
+        <label class="form-label" id="cmf-meter-label" for="cmf-meter">${meterLabel}</label>
         <input class="form-control" type="number" id="cmf-meter" value="${meterVal}" min="0">
       </div>
       <div class="form-group">
-        <label class="form-label">Proveedor / Taller</label>
+        <label class="form-label" for="cmf-provider">Proveedor / Taller</label>
         <input class="form-control" id="cmf-provider" value="${v.provider||''}" placeholder="Taller XYZ">
       </div>
       <div class="form-group">
-        <label class="form-label">Costo Mano de Obra</label>
+        <label class="form-label" for="cmf-labor">Costo Mano de Obra</label>
         <input class="form-control" type="number" id="cmf-labor" value="${v.laborCost||0}" min="0">
       </div>
       <div class="form-group">
-        <label class="form-label">Costo Repuestos</label>
+        <label class="form-label" for="cmf-parts">Costo Repuestos</label>
         <input class="form-control" type="number" id="cmf-parts" value="${v.partsCost||0}" min="0">
       </div>
       <div class="form-group">
-        <label class="form-label">Responsable</label>
+        <label class="form-label" for="cmf-resp">Responsable</label>
         <input class="form-control" id="cmf-resp" value="${v.responsible||Auth.getSession()?.name||''}" readonly style="background:var(--bg-secondary)">
       </div>
       <div class="form-group">
-        <label class="form-label">Planta</label>
+        <label class="form-label" for="cmf-plant">Planta</label>
         <input class="form-control" id="cmf-plant" value="${v.plant||''}" placeholder="Planta Norte">
       </div>
     </div>
     <div class="form-group">
-      <label class="form-label">Descripción del Problema *</label>
+      <label class="form-label" for="cmf-desc">Descripción del Problema *</label>
       <textarea class="form-control" id="cmf-desc" placeholder="Descripción detallada de la avería...">${v.description||''}</textarea>
     </div>
     <div class="form-group">
-      <label class="form-label">Causa Raíz</label>
+      <label class="form-label" for="cmf-root">Causa Raíz</label>
       <textarea class="form-control" id="cmf-root" placeholder="Análisis de causa raíz...">${v.rootCause||''}</textarea>
     </div>
     <div class="form-group">
-      <label class="form-label">Acciones Correctivas</label>
+      <label class="form-label" for="cmf-actions">Acciones Correctivas</label>
       <textarea class="form-control" id="cmf-actions" placeholder="Acciones realizadas para corregir la falla...">${v.correctiveActions||''}</textarea>
     </div>`,
     `<button class="btn btn-secondary" onclick="closeModal('cm-modal-placeholder')">Cancelar</button>

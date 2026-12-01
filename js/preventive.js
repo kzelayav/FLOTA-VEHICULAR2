@@ -165,7 +165,7 @@ const PreventiveModule = {
     showModal('prev-modal-placeholder', '➕ Registrar Mantenimiento Realizado', `
     <div class="form-grid">
       <div class="form-group" style="grid-column: span 2">
-        <label class="form-label">Equipo (Escribe para buscar) *</label>
+        <label class="form-label" for="pm-asset-search">Equipo (Escribe para buscar) *</label>
         <input type="text" class="form-control" id="pm-asset-search" list="pm-asset-list" placeholder="🔍 Escribe código, marca o modelo..." oninput="PreventiveModule.onAssetChange()" value="${assetId ? (assets.find(a=>a.id===assetId)?.code + ' — ' + assets.find(a=>a.id===assetId)?.brand + ' ' + assets.find(a=>a.id===assetId)?.model) : ''}">
         <datalist id="pm-asset-list">
           ${assets.map(a=>`<option value="${a.code} — ${a.brand} ${a.model}">${a.type}</option>`).join('')}
@@ -173,44 +173,44 @@ const PreventiveModule = {
         <input type="hidden" id="pm-asset" value="${assetId||''}">
       </div>
       <div class="form-group">
-        <label class="form-label">Tipo de Servicio *</label>
+        <label class="form-label" for="pm-type">Tipo de Servicio *</label>
         <input class="form-control" id="pm-type" placeholder="Ej. Cambio de aceite y filtros">
       </div>
       <div class="form-group">
-        <label class="form-label">Fecha de Realización *</label>
+        <label class="form-label" for="pm-date">Fecha de Realización *</label>
         <input class="form-control" type="date" id="pm-date" value="${today}">
       </div>
       <div class="form-group">
-        <label class="form-label" id="pm-meter-label">Odómetro / Horómetro al servicio *</label>
+        <label class="form-label" id="pm-meter-label" for="pm-meter">Odómetro / Horómetro al servicio *</label>
         <input class="form-control" type="number" id="pm-meter" value="0">
       </div>
       <div class="form-group">
-        <label class="form-label">Técnico / Responsable</label>
+        <label class="form-label" for="pm-tech">Técnico / Responsable</label>
         <input class="form-control" id="pm-tech" value="${Auth.getSession()?.name||''}" readonly style="background:var(--bg-secondary)">
       </div>
       <div class="form-group">
-        <label class="form-label">Costo Mano de Obra</label>
+        <label class="form-label" for="pm-labor">Costo Mano de Obra</label>
         <input class="form-control" type="number" id="pm-labor" value="0" oninput="PreventiveModule.calcTotal()">
       </div>
       <div class="form-group">
-        <label class="form-label">Costo Repuestos</label>
+        <label class="form-label" for="pm-partsCost">Costo Repuestos</label>
         <input class="form-control" type="number" id="pm-partsCost" value="0" oninput="PreventiveModule.calcTotal()">
       </div>
       <div class="form-group">
-        <label class="form-label">Costo Total</label>
+        <label class="form-label" for="pm-total">Costo Total</label>
         <input class="form-control" type="number" id="pm-total" value="0" readonly style="background:var(--bg-secondary);font-weight:bold">
       </div>
       <div class="form-group">
-        <label class="form-label">Proveedor / Taller</label>
+        <label class="form-label" for="pm-provider">Proveedor / Taller</label>
         <input class="form-control" id="pm-provider" placeholder="Taller XYZ">
       </div>
     </div>
     <div class="form-group mt-16">
-      <label class="form-label">Repuestos Utilizados</label>
+      <label class="form-label" for="pm-parts">Repuestos Utilizados</label>
       <input class="form-control" id="pm-parts" placeholder="Ej. Filtro de aceite, 5 litros de aceite 15w40...">
     </div>
     <div class="form-group">
-      <label class="form-label">Observaciones</label>
+      <label class="form-label" for="pm-obs">Observaciones</label>
       <textarea class="form-control" id="pm-obs"></textarea>
     </div>
     
