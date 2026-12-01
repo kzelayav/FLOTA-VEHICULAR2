@@ -298,7 +298,7 @@ const AlertsModule = {
     showModal('alert-modal-placeholder', id ? '✏️ Editar Alerta' : '➕ Nueva Alerta', `
     <div class="form-grid">
       <div class="form-group" style="grid-column: span 2">
-        <label class="form-label">Vehículo (buscar por código, placa, marca o modelo) *</label>
+        <label class="form-label" for="al-asset-search">Vehículo (buscar por código, placa, marca o modelo) *</label>
         <input type="text" class="form-control" id="al-asset-search" list="al-asset-list" placeholder="🔍 Escribe código, placa, marca o modelo..." value="${selAsset ? this.assetLabel(selAsset) : (alert ? alert.vehiculo : '')}" oninput="AlertsModule.onAssetChange()" onchange="AlertsModule.onAssetChange()">
         <datalist id="al-asset-list">
           ${assets.filter(a => a.code).map(a => `<option value="${this.assetLabel(a)}">${a.type}</option>`).join('')}
@@ -306,23 +306,23 @@ const AlertsModule = {
         <input type="hidden" id="al-asset" value="${selAsset ? selAsset.id : ''}">
         <div id="al-asset-info">${indicator}</div>
       </div>
-      <div class="form-group"><label class="form-label">Tipo de vehículo</label><input class="form-control" id="al-tipoVehiculo" value="${tv}" readonly style="background:var(--bg-secondary)"></div>
-      <div class="form-group"><label class="form-label">Kilometraje actual *</label><input class="form-control" type="number" min="0" id="al-currentKm" value="${currentKm || 0}" oninput="AlertsModule.preview()"></div>
-      <div class="form-group"><label class="form-label">Tipo de mantenimiento *</label>
+      <div class="form-group"><label class="form-label" for="al-tipoVehiculo">Tipo de vehículo</label><input class="form-control" id="al-tipoVehiculo" value="${tv}" readonly style="background:var(--bg-secondary)"></div>
+      <div class="form-group"><label class="form-label" for="al-currentKm">Kilometraje actual *</label><input class="form-control" type="number" min="0" id="al-currentKm" value="${currentKm || 0}" oninput="AlertsModule.preview()"></div>
+      <div class="form-group"><label class="form-label" for="al-tipoMantenimiento">Tipo de mantenimiento *</label>
         <select class="form-control" id="al-tipoMantenimiento" onchange="AlertsModule.preview()">
           ${getTiposMantenimiento().map(t => `<option value="${t}" ${tipoMantenimiento === t ? 'selected':''}>${t}</option>`).join('')}
         </select>
       </div>
-      <div class="form-group"><label class="form-label">Fecha de registro *</label><input class="form-control" type="date" id="al-fecha" value="${fecha}"></div>
-      <div class="form-group"><label class="form-label">Estado</label>
+      <div class="form-group"><label class="form-label" for="al-fecha">Fecha de registro *</label><input class="form-control" type="date" id="al-fecha" value="${fecha}"></div>
+      <div class="form-group"><label class="form-label" for="al-estado">Estado</label>
         <select class="form-control" id="al-estado">
           ${getEstados().map(s => `<option value="${s}" ${estado === s ? 'selected':''}>${s}</option>`).join('')}
         </select>
       </div>
-      <div class="form-group"><label class="form-label">Usuario</label><input class="form-control" id="al-usuario" value="${selAsset ? selAsset.usuario : (alert ? alert.usuario : '')}" readonly style="background:var(--bg-secondary)"></div>
-      <div class="form-group"><label class="form-label">Área</label><input class="form-control" id="al-area" value="${selAsset ? selAsset.area : (alert ? alert.area : '')}" readonly style="background:var(--bg-secondary)"></div>
-      <div class="form-group"><label class="form-label">Departamento</label><input class="form-control" id="al-departamento" value="${selAsset ? selAsset.departamento : (alert ? alert.departamento : '')}" readonly style="background:var(--bg-secondary)"></div>
-      <div class="form-group"><label class="form-label">Localidad</label><input class="form-control" id="al-localidad" value="${selAsset ? selAsset.localidad : (alert ? alert.localidad : '')}" readonly style="background:var(--bg-secondary)"></div>
+      <div class="form-group"><label class="form-label" for="al-usuario">Usuario</label><input class="form-control" id="al-usuario" value="${selAsset ? selAsset.usuario : (alert ? alert.usuario : '')}" readonly style="background:var(--bg-secondary)"></div>
+      <div class="form-group"><label class="form-label" for="al-area">Área</label><input class="form-control" id="al-area" value="${selAsset ? selAsset.area : (alert ? alert.area : '')}" readonly style="background:var(--bg-secondary)"></div>
+      <div class="form-group"><label class="form-label" for="al-departamento">Departamento</label><input class="form-control" id="al-departamento" value="${selAsset ? selAsset.departamento : (alert ? alert.departamento : '')}" readonly style="background:var(--bg-secondary)"></div>
+      <div class="form-group"><label class="form-label" for="al-localidad">Localidad</label><input class="form-control" id="al-localidad" value="${selAsset ? selAsset.localidad : (alert ? alert.localidad : '')}" readonly style="background:var(--bg-secondary)"></div>
     </div>
     <div class="card" style="margin-top:12px;padding:12px;background:var(--surface-2)">
       <div style="display:flex;gap:24px;flex-wrap:wrap">

@@ -149,48 +149,48 @@ const ExpensesModule = {
     showModal('exp-modal-placeholder', title, `
     <div class="form-grid">
       <div class="form-group">
-        <label class="form-label">Fecha *</label>
+        <label class="form-label" for="ef-date">Fecha *</label>
         <input class="form-control" type="date" id="ef-date" value="${v.date||new Date().toISOString().split('T')[0]}">
       </div>
       <div class="form-group">
-        <label class="form-label">Categoría *</label>
+        <label class="form-label" for="ef-cat">Categoría *</label>
         <select class="form-control" id="ef-cat">
           ${['combustible','lubricantes','llantas','baterias','repuestos','taller','manodeobra','seguro','matricula','otros'].map(c=>`<option value="${c}" ${v.category===c?'selected':''}>${getCategoryIcon(c)} ${getCategoryLabel(c)}</option>`).join('')}
         </select>
       </div>
       <div class="form-group">
-        <label class="form-label">Monto (${DB.getCurrencySymbol(DB.getSettings().currency)}) *</label>
+        <label class="form-label" for="ef-amount">Monto (${DB.getCurrencySymbol(DB.getSettings().currency)}) *</label>
         <input class="form-control" type="number" id="ef-amount" value="${v.amount||0}" min="0" step="0.01">
       </div>
       <div class="form-group">
-        <label class="form-label">Activo</label>
+        <label class="form-label" for="ef-asset">Activo</label>
         <select class="form-control" id="ef-asset">
           <option value="">Sin activo específico</option>
           ${assets.map(a=>`<option value="${a.id}" ${v.assetId===a.id?'selected':''}>${a.code} — ${a.brand} ${a.model}</option>`).join('')}
         </select>
       </div>
       <div class="form-group">
-        <label class="form-label">Centro de Costo</label>
+        <label class="form-label" for="ef-cc">Centro de Costo</label>
         <input class="form-control" id="ef-cc" value="${v.costCenter||''}" placeholder="CC-01">
       </div>
       <div class="form-group">
-        <label class="form-label">Planta</label>
+        <label class="form-label" for="ef-plant">Planta</label>
         <select class="form-control" id="ef-plant">
           <option value="">Sin planta</option>
           ${['Planta Norte','Planta Sur','Bodega Central','Finca Sur'].map(p=>`<option ${v.plant===p?'selected':''}>${p}</option>`).join('')}
         </select>
       </div>
       <div class="form-group">
-        <label class="form-label">Proveedor</label>
+        <label class="form-label" for="ef-provider">Proveedor</label>
         <input class="form-control" id="ef-provider" value="${v.provider||''}" placeholder="Nombre del proveedor">
       </div>
       <div class="form-group">
-        <label class="form-label">No. Factura / Comprobante</label>
+        <label class="form-label" for="ef-invoice">No. Factura / Comprobante</label>
         <input class="form-control" id="ef-invoice" value="${v.invoice||''}" placeholder="FAC-0001">
       </div>
     </div>
     <div class="form-group">
-      <label class="form-label">Descripción</label>
+      <label class="form-label" for="ef-desc">Descripción</label>
       <textarea class="form-control" id="ef-desc" placeholder="Detalle del gasto...">${v.description||''}</textarea>
     </div>`,
     `<button class="btn btn-secondary" onclick="closeModal('exp-modal-placeholder')">Cancelar</button>
