@@ -787,12 +787,13 @@ const SettingsModule = {
     </div>
     <div class="card" style="max-width:500px">
       <div class="card-title mb-16">Configuración General</div>
-      <div class="form-group"><label class="form-label">Moneda</label>
-        <input class="form-control" id="sett-cur" value="NIO" readonly placeholder="C$" title="Moneda fija: Córdoba nicaragüense (NIO)">
-        <small class="text-muted">Córdoba nicaragüense (NIO) — Símbolo: C$</small>
+      <div class="form-group"><label class="form-label" for="sett-cur">Moneda</label>
+        <input class="form-control" id="sett-cur" value="NIO" readonly placeholder="C$" aria-describedby="sett-cur-help">
+        <small class="text-muted" id="sett-cur-help">Moneda fija del sistema: Córdoba nicaragüense (NIO).</small>
       </div>
-      <div class="form-group"><label class="form-label">Días de anticipación para alertas</label>
-        <input class="form-control" type="number" id="sett-days" value="${s.alertDaysAhead||7}" min="1" max="30">
+      <div class="form-group"><label class="form-label" for="sett-days">Días de anticipación para alertas</label>
+        <input class="form-control" type="number" id="sett-days" value="${s.alertDaysAhead||7}" min="1" max="30" step="1" aria-describedby="sett-days-help">
+        <small class="text-muted" id="sett-days-help">Ingresa un número entero igual o mayor que 1.</small>
       </div>
       <div class="form-actions">
         <button class="btn btn-primary" id="settings-save-btn" onclick="SettingsModule.save()">💾 Guardar Configuración</button>
