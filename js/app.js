@@ -103,19 +103,32 @@ const App = {
     this.navigate(location.hash.slice(1) || 'dashboard');
   },
 
+  /* ── Escape HTML ── */
+  escapeHtml(value) {
+    if (value === null || value === undefined) return '';
+    return String(value)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  },
+
   /* ── Build Sidebar ── */
   buildSidebar() {
-    const session   = Auth.getSession();
-    const nav       = document.getElementById('sidebar-nav');
-    const userCard  = document.getElementById('user-card');
-    const roleInfo  = Auth.getRoleInfo(session?.role);
+    const session      = Auth.getSession();
+    const nav          = document.getElementById('sidebar-nav');
+    const userCard     = document.getElementById('user-card');
+    const roleInfo     = Auth.getRoleInfo(session?.role);
+    const userName     = session?.name || 'Usuario';
+    const safeUserName = this.escapeHtml(userName);
 
     // User card
     if (userCard) {
       userCard.innerHTML = `
       <div class="user-avatar">${session?.avatar||'?'}</div>
       <div class="user-info">
-        <div class="user-name">${session?.name||'Usuario'}</div>
+        <div class="user-name" title="${safeUserName}">${safeUserName}</div>
         <div class="user-role">${roleInfo.icon} ${roleInfo.label}</div>
       </div>`;
     }
@@ -443,7 +456,8 @@ async function handleLogin() {
     if (!session) { showToast('Credenciales incorrectas','error'); return; }
     try {
       await DB.loadOperationalData();
-      showToast(`Bienvenido, ${session.name}!`, 'success');
+      const safeUserName = App.escapeHtml(session?.name || 'Usuario');
+      showToast(`Bienvenido, ${safeUserName}!`, 'success');
       setTimeout(() => App.showApp(), 400);
     } catch (err) {
       await Auth.logout();
