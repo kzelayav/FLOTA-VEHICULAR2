@@ -64,15 +64,15 @@ const DashboardModule = {
 
     <!-- Dashboard Filters -->
     <div class="filter-bar">
-      <select class="form-control" onchange="DashboardModule.setFilter('area',this.value)">
+      <select class="form-control" onchange="DashboardModule.setFilter('area',this.value)" aria-label="Filtrar por área">
         <option value="">Todas las áreas</option>
         ${areas.map(a=>`<option value="${a}" ${this.filter.area===a?'selected':''}>${a}</option>`).join('')}
       </select>
-      <select class="form-control" onchange="DashboardModule.setFilter('localidad',this.value)">
+      <select class="form-control" onchange="DashboardModule.setFilter('localidad',this.value)" aria-label="Filtrar por código de localidad">
         <option value="">Todas las localidades</option>
         ${localidades.map(l=>`<option value="${l}" ${this.filter.localidad===l?'selected':''}>${l}</option>`).join('')}
       </select>
-      <select class="form-control" onchange="DashboardModule.setFilter('departamento',this.value)">
+      <select class="form-control" onchange="DashboardModule.setFilter('departamento',this.value)" aria-label="Filtrar por departamento">
         <option value="">Todos los departamentos</option>
         ${deptos.map(d=>`<option value="${d}" ${this.filter.departamento===d?'selected':''}>${d}</option>`).join('')}
       </select>

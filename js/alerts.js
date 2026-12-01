@@ -157,7 +157,7 @@ const AlertsModule = {
     return `
     <div style="min-width:170px">
       <label class="form-label" style="font-size:11px;margin-bottom:4px">${label}</label>
-      <select class="form-control" onchange="AlertsModule.setFilter('${key}', this.value)">
+      <select class="form-control" onchange="AlertsModule.setFilter('${key}', this.value)" aria-label="Filtrar por ${label.toLowerCase()}">
         <option value="">Todos</option>
         ${values.map(v => `<option value="${v}" ${v === current ? 'selected':''}>${v}</option>`).join('')}
       </select>

@@ -52,19 +52,19 @@ const ExpensesModule = {
 
     <!-- Filters -->
     <div class="filter-bar">
-      <select class="form-control" onchange="ExpensesModule.setFilter('assetId',this.value)" style="width:200px">
+      <select class="form-control" onchange="ExpensesModule.setFilter('assetId',this.value)" style="width:200px" aria-label="Filtrar por activo">
         <option value="">Todos los activos</option>
         ${assets.map(a=>`<option value="${a.id}" ${this.filter.assetId===a.id?'selected':''}>${a.code} — ${a.brand} ${a.model}</option>`).join('')}
       </select>
-      <select class="form-control" onchange="ExpensesModule.setFilter('plant',this.value)" style="width:160px">
+      <select class="form-control" onchange="ExpensesModule.setFilter('plant',this.value)" style="width:160px" aria-label="Filtrar por planta">
         <option value="">Todas las plantas</option>
         ${['Planta Norte','Planta Sur','Bodega Central','Finca Sur'].map(p=>`<option value="${p}" ${this.filter.plant===p?'selected':''}>${p}</option>`).join('')}
       </select>
-      <select class="form-control" onchange="ExpensesModule.setFilter('month',this.value)" style="width:130px">
+      <select class="form-control" onchange="ExpensesModule.setFilter('month',this.value)" style="width:130px" aria-label="Filtrar por mes">
         <option value="">Todos los meses</option>
         ${months.map((m,i)=>`<option value="${i}" ${this.filter.month===String(i)?'selected':''}>${m}</option>`).join('')}
       </select>
-      <select class="form-control" onchange="ExpensesModule.setFilter('year',this.value)" style="width:110px">
+      <select class="form-control" onchange="ExpensesModule.setFilter('year',this.value)" style="width:110px" aria-label="Filtrar por año">
         <option value="">Todos los años</option>
         ${years.map(y=>`<option value="${y}" ${this.filter.year===String(y)?'selected':''}>${y}</option>`).join('')}
       </select>

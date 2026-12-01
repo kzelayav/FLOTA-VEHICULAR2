@@ -54,9 +54,9 @@ const PreventiveModule = {
     <div class="filter-bar">
       <div class="search-box">
         <span class="search-icon">🔍</span>
-        <input type="text" class="form-control" placeholder="Buscar equipo..." value="${this.filter.search}" oninput="PreventiveModule.setFilter('search',this.value)">
+        <input type="text" class="form-control" placeholder="Buscar equipo..." value="${this.filter.search}" oninput="PreventiveModule.setFilter('search',this.value)" aria-label="Buscar equipo">
       </div>
-      <select class="form-control" onchange="PreventiveModule.setFilter('plant',this.value)" style="width:180px">
+      <select class="form-control" onchange="PreventiveModule.setFilter('plant',this.value)" style="width:180px" aria-label="Filtrar por planta">
         <option value="">Todas las plantas</option>
         ${['Planta Norte','Planta Sur','Bodega Central','Finca Sur'].map(p=>`<option value="${p}" ${this.filter.plant===p?'selected':''}>${p}</option>`).join('')}
       </select>

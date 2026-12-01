@@ -37,18 +37,18 @@ const CorrectiveModule = {
       <div class="search-input">
         <span class="search-icon">🔍</span>
         <input class="form-control" type="text" placeholder="Buscar activo, descripción..." id="cm-search"
-          value="${this.filter.search}" oninput="CorrectiveModule.setFilter('search',this.value)">
+          value="${this.filter.search}" oninput="CorrectiveModule.setFilter('search',this.value)" aria-label="Buscar activo o descripción">
       </div>
-      <select class="form-control" onchange="CorrectiveModule.setFilter('status',this.value)" style="width:160px">
+      <select class="form-control" onchange="CorrectiveModule.setFilter('status',this.value)" style="width:160px" aria-label="Filtrar por estado">
         <option value="">Todos los estados</option>
         <option value="in-progress" ${this.filter.status==='in-progress'?'selected':''}>🔧 En Proceso</option>
         <option value="repaired"    ${this.filter.status==='repaired'?'selected':''}>✅ Reparado</option>
       </select>
-      <select class="form-control" onchange="CorrectiveModule.setFilter('category',this.value)" style="width:160px">
+      <select class="form-control" onchange="CorrectiveModule.setFilter('category',this.value)" style="width:160px" aria-label="Filtrar por categoría">
         <option value="">Todas las categorías</option>
         ${['Mecánica','Eléctrica','Hidráulica','Neumática','Transmisión','Motor','Carrocería','Otro'].map(c=>`<option value="${c}" ${this.filter.category===c?'selected':''}>${c}</option>`).join('')}
       </select>
-      <select class="form-control" onchange="CorrectiveModule.setFilter('assetId',this.value)" style="width:200px">
+      <select class="form-control" onchange="CorrectiveModule.setFilter('assetId',this.value)" style="width:200px" aria-label="Filtrar por activo">
         <option value="">Todos los activos</option>
         ${assets.map(a=>`<option value="${a.id}" ${this.filter.assetId===a.id?'selected':''}>${a.code} — ${a.brand} ${a.model}</option>`).join('')}
       </select>
