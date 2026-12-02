@@ -340,21 +340,25 @@ const AssetsModule = {
     <div class="form-grid assets-form-grid">
       <div class="form-group">
         <label class="form-label" for="af-code">Código de Activo *</label>
-        <input class="form-control" id="af-code" value="${v.code}" placeholder="CAM-001">
+        <input class="form-control" id="af-code" value="${v.code}" placeholder="CAM-001" required aria-required="true" aria-describedby="af-code-error">
+        <div class="form-error" id="af-code-error" aria-live="polite"></div>
       </div>
       <div class="form-group">
         <label class="form-label" for="af-type">Tipo de Equipo *</label>
-        <select class="form-control" id="af-type">
+        <select class="form-control" id="af-type" required aria-required="true" aria-describedby="af-type-error">
           ${['Motocicleta','Camioneta','Carro','Camión','Montacarga','Cabezal','Remolque','Tractor','Generador','Equipo Industrial'].map(t=>`<option ${v.type===t?'selected':''}>${t}</option>`).join('')}
         </select>
+        <div class="form-error" id="af-type-error" aria-live="polite"></div>
       </div>
       <div class="form-group">
         <label class="form-label" for="af-brand">Marca *</label>
-        <input class="form-control" id="af-brand" value="${v.brand}" placeholder="Freightliner">
+        <input class="form-control" id="af-brand" value="${v.brand}" placeholder="Freightliner" required aria-required="true" aria-describedby="af-brand-error">
+        <div class="form-error" id="af-brand-error" aria-live="polite"></div>
       </div>
       <div class="form-group">
         <label class="form-label" for="af-model">Modelo *</label>
-        <input class="form-control" id="af-model" value="${v.model}" placeholder="Cascadia">
+        <input class="form-control" id="af-model" value="${v.model}" placeholder="Cascadia" required aria-required="true" aria-describedby="af-model-error">
+        <div class="form-error" id="af-model-error" aria-live="polite"></div>
       </div>
     </div>
     <h3 class="assets-form-group-title">Información técnica</h3>
@@ -430,12 +434,62 @@ const AssetsModule = {
     `<button class="btn btn-secondary" onclick="closeModal('asset-modal-placeholder')">Cancelar</button>
      <button class="btn btn-primary" onclick="AssetsModule.save('${id||''}')">💾 Guardar</button>`
     );
+
+    // Limpieza de errores al corregir cada campo obligatorio
+    const clearFieldError = (fid) => {
+      const el = document.getElementById(fid);
+      const errEl = document.getElementById(fid + '-error');
+      if (el) el.removeAttribute('aria-invalid');
+      if (errEl) { errEl.textContent = ''; errEl.style.display = 'none'; }
+    };
+    ['af-code','af-type','af-brand','af-model'].forEach(fid => {
+      const el = document.getElementById(fid);
+      if (!el) return;
+      const handler = () => { if ((el.value || '').trim()) clearFieldError(fid); };
+      el.addEventListener('input', handler);
+      el.addEventListener('change', handler);
+    });
   },
 
           async save(id) {
     const get = sel => document.getElementById(sel)?.value?.trim();
     const code = get('af-code');
-    if (!code) { showToast('El código es obligatorio','error'); return; }
+    const type = get('af-type');
+    const brand = get('af-brand');
+    const model = get('af-model');
+
+    // Limpiar estado previo antes de revalidar
+    ['af-code','af-type','af-brand','af-model'].forEach(fid => {
+      const el = document.getElementById(fid);
+      const errEl = document.getElementById(fid + '-error');
+      if (el) el.removeAttribute('aria-invalid');
+      if (errEl) { errEl.textContent = ''; errEl.style.display = 'none'; }
+    });
+
+    // Validate required fields
+    const errors = [];
+    if (!code) errors.push({ id: 'af-code', msg: 'El código del activo es obligatorio.' });
+    if (!type) errors.push({ id: 'af-type', msg: 'El tipo de equipo es obligatorio.' });
+    if (!brand) errors.push({ id: 'af-brand', msg: 'La marca es obligatoria.' });
+    if (!model) errors.push({ id: 'af-model', msg: 'El modelo es obligatorio.' });
+
+    if (errors.length > 0) {
+      errors.forEach(e => {
+        const el = document.getElementById(e.id);
+        const errEl = document.getElementById(e.id + '-error');
+        if (el) el.setAttribute('aria-invalid', 'true');
+        if (errEl) {
+          errEl.textContent = e.msg;
+          errEl.style.display = 'block';
+        }
+      });
+      // Focus first invalid field
+      const firstInvalid = document.getElementById(errors[0].id);
+      if (firstInvalid) firstInvalid.focus();
+      showToast('Completa los campos obligatorios', 'error');
+      return;
+    }
+
     const data = {
       code, type: get('af-type'), brand: get('af-brand'), model: get('af-model'),
       year: parseInt(get('af-year')) || '',
