@@ -128,21 +128,24 @@ const CorrectiveModule = {
     <div class="form-grid">
       <div class="form-group">
         <label class="form-label" for="cmf-asset-search">Activo (Escribe para buscar) *</label>
-        <input type="text" class="form-control" id="cmf-asset-search" list="cmf-asset-list" placeholder="🔍 Escribe código, marca o modelo..." oninput="CorrectiveModule.onAssetChange()" value="${v.assetId ? (assets.find(a=>a.id===v.assetId)?.code + ' — ' + assets.find(a=>a.id===v.assetId)?.brand + ' ' + assets.find(a=>a.id===v.assetId)?.model) : ''}">
+        <input type="text" class="form-control" id="cmf-asset-search" list="cmf-asset-list" placeholder="🔍 Escribe código, marca o modelo..." oninput="CorrectiveModule.onAssetChange()" value="${v.assetId ? (assets.find(a=>a.id===v.assetId)?.code + ' — ' + assets.find(a=>a.id===v.assetId)?.brand + ' ' + assets.find(a=>a.id===v.assetId)?.model) : ''}" required aria-required="true" aria-describedby="cmf-asset-error">
         <datalist id="cmf-asset-list">
           ${assets.map(a=>`<option value="${a.code} — ${a.brand} ${a.model}">${a.type}</option>`).join('')}
         </datalist>
         <input type="hidden" id="cmf-asset" value="${v.assetId||''}">
+        <div class="form-error" id="cmf-asset-error" aria-live="polite"></div>
       </div>
       <div class="form-group">
         <label class="form-label" for="cmf-faildate">Fecha de Falla *</label>
-        <input class="form-control" type="date" id="cmf-faildate" value="${v.failureDate}">
+        <input class="form-control" type="date" id="cmf-faildate" value="${v.failureDate}" required aria-required="true" aria-describedby="cmf-faildate-error">
+        <div class="form-error" id="cmf-faildate-error" aria-live="polite"></div>
       </div>
       <div class="form-group">
-        <label class="form-label" for="cmf-category">Categoría de Avería</label>
-        <select class="form-control" id="cmf-category">
+        <label class="form-label" for="cmf-category">Categoría de Avería *</label>
+        <select class="form-control" id="cmf-category" required aria-required="true" aria-describedby="cmf-category-error">
           ${['Mecánica','Eléctrica','Hidráulica','Neumática','Transmisión','Motor','Carrocería','Otro'].map(c=>`<option ${v.failureCategory===c?'selected':''}>${c}</option>`).join('')}
         </select>
+        <div class="form-error" id="cmf-category-error" aria-live="polite"></div>
       </div>
       <div class="form-group">
         <label class="form-label" for="cmf-downtime">Horas Fuera de Servicio</label>
@@ -179,7 +182,8 @@ const CorrectiveModule = {
     </div>
     <div class="form-group">
       <label class="form-label" for="cmf-desc">Descripción del Problema *</label>
-      <textarea class="form-control" id="cmf-desc" placeholder="Descripción detallada de la avería...">${v.description||''}</textarea>
+      <textarea class="form-control" id="cmf-desc" placeholder="Descripción detallada de la avería..." required aria-required="true" aria-describedby="cmf-desc-error">${v.description||''}</textarea>
+      <div class="form-error" id="cmf-desc-error" aria-live="polite"></div>
     </div>
     <div class="form-group">
       <label class="form-label" for="cmf-root">Causa Raíz</label>
@@ -192,6 +196,73 @@ const CorrectiveModule = {
     `<button class="btn btn-secondary" onclick="closeModal('cm-modal-placeholder')">Cancelar</button>
      <button class="btn btn-danger" onclick="CorrectiveModule.save('${id||''}')">💾 Guardar</button>`
     );
+
+    ['cmf-asset-search','cmf-faildate','cmf-category','cmf-desc'].forEach(fieldId => {
+      const el = document.getElementById(fieldId);
+      if (!el) return;
+      el.addEventListener('input', () => CorrectiveModule.revalidateField(fieldId));
+      el.addEventListener('change', () => CorrectiveModule.revalidateField(fieldId));
+    });
+  },
+
+  isValidDate(value) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(value || '')) return false;
+    const d = new Date(value + 'T00:00:00');
+    if (isNaN(d.getTime())) return false;
+    const parts = value.split('-').map(Number);
+    return d.getFullYear() === parts[0] && d.getMonth() + 1 === parts[1] && d.getDate() === parts[2];
+  },
+
+  checkFields() {
+    const get = sel => document.getElementById(sel)?.value?.trim() || '';
+    const assetId = get('cmf-asset');
+    const asset = assetId ? DB.getAsset(assetId) : null;
+    const expected = asset ? `${asset.code} — ${asset.brand} ${asset.model}` : '';
+    const search = get('cmf-asset-search');
+    const failDate = get('cmf-faildate');
+    return [
+      { id:'cmf-asset-search', ok: !!(asset && search && search === expected), msg:'Seleccione un activo.' },
+      { id:'cmf-faildate', ok: this.isValidDate(failDate), msg:'La fecha de falla es obligatoria.' },
+      { id:'cmf-category', ok: get('cmf-category').length > 0, msg:'La categoría de avería es obligatoria.' },
+      { id:'cmf-desc', ok: get('cmf-desc').length > 0, msg:'La descripción del problema es obligatoria.' },
+    ];
+  },
+
+  showFieldError(fieldId, message) {
+    const el = document.getElementById(fieldId);
+    const err = document.getElementById(fieldId === 'cmf-asset-search' ? 'cmf-asset-error' : fieldId + '-error');
+    if (el) el.setAttribute('aria-invalid', 'true');
+    if (err) { err.textContent = message; err.style.display = 'block'; }
+  },
+
+  clearFieldError(fieldId) {
+    const el = document.getElementById(fieldId);
+    const err = document.getElementById(fieldId === 'cmf-asset-search' ? 'cmf-asset-error' : fieldId + '-error');
+    if (el) el.removeAttribute('aria-invalid');
+    if (err) { err.textContent = ''; err.style.display = ''; }
+  },
+
+  revalidateField(fieldId) {
+    const result = this.checkFields().find(f => f.id === fieldId);
+    if (result && result.ok) this.clearFieldError(fieldId);
+    return !!(result && result.ok);
+  },
+
+  validate() {
+    const checks = this.checkFields();
+    let firstInvalid = null;
+    checks.forEach(check => {
+      if (check.ok) {
+        this.clearFieldError(check.id);
+      } else {
+        this.showFieldError(check.id, check.msg);
+        if (!firstInvalid) firstInvalid = check.id;
+      }
+    });
+    if (!firstInvalid) return true;
+    document.getElementById(firstInvalid)?.focus();
+    showToast('Completa los campos obligatorios', 'error');
+    return false;
   },
 
   onAssetChange() {
@@ -213,10 +284,11 @@ const CorrectiveModule = {
   },
 
   async save(id) {
+    if (!this.validate()) return;
+
     const get = sel => document.getElementById(sel)?.value?.trim();
     const assetId = get('cmf-asset');
     const failDate = get('cmf-faildate');
-    if (!assetId || !failDate) { showToast('Activo y fecha son obligatorios','error'); return; }
 
     const asset  = DB.getAsset(assetId);
     const labor  = parseFloat(document.getElementById('cmf-labor')?.value||0);
