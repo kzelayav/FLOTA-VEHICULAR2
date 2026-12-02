@@ -166,23 +166,27 @@ const PreventiveModule = {
     <div class="form-grid">
       <div class="form-group" style="grid-column: span 2">
         <label class="form-label" for="pm-asset-search">Equipo (Escribe para buscar) *</label>
-        <input type="text" class="form-control" id="pm-asset-search" list="pm-asset-list" placeholder="🔍 Escribe código, marca o modelo..." oninput="PreventiveModule.onAssetChange()" value="${assetId ? (assets.find(a=>a.id===assetId)?.code + ' — ' + assets.find(a=>a.id===assetId)?.brand + ' ' + assets.find(a=>a.id===assetId)?.model) : ''}">
+        <input type="text" class="form-control" id="pm-asset-search" list="pm-asset-list" placeholder="🔍 Escribe código, marca o modelo..." oninput="PreventiveModule.onAssetChange()" value="${assetId ? (assets.find(a=>a.id===assetId)?.code + ' — ' + assets.find(a=>a.id===assetId)?.brand + ' ' + assets.find(a=>a.id===assetId)?.model) : ''}" required aria-required="true" aria-describedby="pm-asset-error">
         <datalist id="pm-asset-list">
           ${assets.map(a=>`<option value="${a.code} — ${a.brand} ${a.model}">${a.type}</option>`).join('')}
         </datalist>
         <input type="hidden" id="pm-asset" value="${assetId||''}">
+        <div class="form-error" id="pm-asset-error" aria-live="polite"></div>
       </div>
       <div class="form-group">
         <label class="form-label" for="pm-type">Tipo de Servicio *</label>
-        <input class="form-control" id="pm-type" placeholder="Ej. Cambio de aceite y filtros">
+        <input class="form-control" id="pm-type" placeholder="Ej. Cambio de aceite y filtros" required aria-required="true" aria-describedby="pm-type-error">
+        <div class="form-error" id="pm-type-error" aria-live="polite"></div>
       </div>
       <div class="form-group">
         <label class="form-label" for="pm-date">Fecha de Realización *</label>
-        <input class="form-control" type="date" id="pm-date" value="${today}">
+        <input class="form-control" type="date" id="pm-date" value="${today}" required aria-required="true" aria-describedby="pm-date-error">
+        <div class="form-error" id="pm-date-error" aria-live="polite"></div>
       </div>
       <div class="form-group">
         <label class="form-label" id="pm-meter-label" for="pm-meter">Odómetro / Horómetro al servicio *</label>
-        <input class="form-control" type="number" id="pm-meter" value="0">
+        <input class="form-control" type="number" id="pm-meter" value="0" required aria-required="true" aria-describedby="pm-meter-error">
+        <div class="form-error" id="pm-meter-error" aria-live="polite"></div>
       </div>
       <div class="form-group">
         <label class="form-label" for="pm-tech">Técnico / Responsable</label>
@@ -218,10 +222,90 @@ const PreventiveModule = {
       ℹ️ El sistema programará automáticamente la próxima alerta basado en el tipo de vehículo (Motocicletas: +3,000km, Camionetas/Carros/Camiones: +5,000km).
     </div>`,
     `<button class="btn btn-secondary" onclick="closeModal('prev-modal-placeholder')">Cancelar</button>
-     <button class="btn btn-primary" onclick="PreventiveModule.save()">💾 Guardar Registro</button>`
+      <button class="btn btn-primary" onclick="PreventiveModule.save()">💾 Guardar Registro</button>`
     );
     
+    ['pm-asset-search','pm-type','pm-date','pm-meter'].forEach(fieldId => {
+      const el = document.getElementById(fieldId);
+      if (!el) return;
+      el.addEventListener('input', () => PreventiveModule.revalidateField(fieldId));
+      el.addEventListener('change', () => PreventiveModule.revalidateField(fieldId));
+    });
+
     if (assetId) setTimeout(() => this.onAssetChange(), 100);
+  },
+
+  isValidDate(value) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(value || '')) return false;
+    const d = new Date(value + 'T00:00:00');
+    if (isNaN(d.getTime())) return false;
+    const parts = value.split('-').map(Number);
+    return d.getFullYear() === parts[0] && d.getMonth() + 1 === parts[1] && d.getDate() === parts[2];
+  },
+
+  isValidMeter(raw) {
+    if (raw === '' || raw === null || raw === undefined) return false;
+    const trimmed = String(raw).trim();
+    if (trimmed === '') return false;
+    const num = Number(trimmed);
+    if (!Number.isFinite(num)) return false;
+    if (num < 0) return false;
+    return true;
+  },
+
+  checkFields() {
+    const get = sel => document.getElementById(sel)?.value?.trim() || '';
+    const assetId = get('pm-asset');
+    const asset = assetId ? DB.getAsset(assetId) : null;
+    const expected = asset ? `${asset.code} — ${asset.brand} ${asset.model}` : '';
+    const search = get('pm-asset-search');
+    const type = get('pm-type');
+    const date = get('pm-date');
+    const meterRaw = document.getElementById('pm-meter')?.value;
+    const meterValid = this.isValidMeter(meterRaw);
+    return [
+      { id:'pm-asset-search', ok: !!(asset && search && search === expected), msg:'Seleccione un equipo.' },
+      { id:'pm-type', ok: type.length > 0, msg:'El tipo de servicio es obligatorio.' },
+      { id:'pm-date', ok: this.isValidDate(date), msg:'La fecha de realización es obligatoria.' },
+      { id:'pm-meter', ok: meterValid, msg:'Ingresa un valor de medidor igual o mayor que 0.' },
+    ];
+  },
+
+  showFieldError(fieldId, message) {
+    const el = document.getElementById(fieldId);
+    const err = document.getElementById(fieldId === 'pm-asset-search' ? 'pm-asset-error' : fieldId + '-error');
+    if (el) el.setAttribute('aria-invalid', 'true');
+    if (err) { err.textContent = message; err.style.display = 'block'; }
+  },
+
+  clearFieldError(fieldId) {
+    const el = document.getElementById(fieldId);
+    const err = document.getElementById(fieldId === 'pm-asset-search' ? 'pm-asset-error' : fieldId + '-error');
+    if (el) el.removeAttribute('aria-invalid');
+    if (err) { err.textContent = ''; err.style.display = ''; }
+  },
+
+  revalidateField(fieldId) {
+    const result = this.checkFields().find(f => f.id === fieldId);
+    if (result && result.ok) this.clearFieldError(fieldId);
+    return !!(result && result.ok);
+  },
+
+  validate() {
+    const checks = this.checkFields();
+    let firstInvalid = null;
+    checks.forEach(check => {
+      if (check.ok) {
+        this.clearFieldError(check.id);
+      } else {
+        this.showFieldError(check.id, check.msg);
+        if (!firstInvalid) firstInvalid = check.id;
+      }
+    });
+    if (!firstInvalid) return true;
+    document.getElementById(firstInvalid)?.focus();
+    showToast('Completa los campos obligatorios', 'error');
+    return false;
   },
 
   onAssetChange() {
@@ -247,12 +331,12 @@ const PreventiveModule = {
   },
 
   async save() {
+    if (!this.validate()) return;
+
     const aid = document.getElementById('pm-asset').value;
     const type = document.getElementById('pm-type').value.trim();
     const date = document.getElementById('pm-date').value;
     const meter = parseFloat(document.getElementById('pm-meter').value||0);
-
-    if (!aid || !type || !date) { showToast('Faltan campos obligatorios', 'error'); return; }
 
     const asset = DB.getAsset(aid);
     const isKm = ['Motocicleta','Camioneta','Carro','Camión','Cabezal'].includes(asset.type);
