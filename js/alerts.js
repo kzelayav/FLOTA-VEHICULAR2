@@ -299,7 +299,8 @@ const AlertsModule = {
     <div class="form-grid">
       <div class="form-group" style="grid-column: span 2">
         <label class="form-label" for="al-asset-search">Vehículo (buscar por código, placa, marca o modelo) *</label>
-        <input type="text" class="form-control" id="al-asset-search" list="al-asset-list" placeholder="🔍 Escribe código, placa, marca o modelo..." value="${selAsset ? this.assetLabel(selAsset) : (alert ? alert.vehiculo : '')}" oninput="AlertsModule.onAssetChange()" onchange="AlertsModule.onAssetChange()">
+        <input type="text" class="form-control" id="al-asset-search" list="al-asset-list" placeholder="🔍 Escribe código, placa, marca o modelo..." value="${selAsset ? this.assetLabel(selAsset) : (alert ? alert.vehiculo : '')}" oninput="AlertsModule.onAssetChange()" onchange="AlertsModule.onAssetChange()" required aria-required="true" aria-describedby="al-asset-error">
+        <div class="form-error" id="al-asset-error" aria-live="polite"></div>
         <datalist id="al-asset-list">
           ${assets.filter(a => a.code).map(a => `<option value="${this.assetLabel(a)}">${a.type}</option>`).join('')}
         </datalist>
@@ -307,13 +308,14 @@ const AlertsModule = {
         <div id="al-asset-info">${indicator}</div>
       </div>
       <div class="form-group"><label class="form-label" for="al-tipoVehiculo">Tipo de vehículo</label><input class="form-control" id="al-tipoVehiculo" value="${tv}" readonly style="background:var(--bg-secondary)"></div>
-      <div class="form-group"><label class="form-label" for="al-currentKm">Kilometraje actual *</label><input class="form-control" type="number" min="0" id="al-currentKm" value="${currentKm || 0}" oninput="AlertsModule.preview()"></div>
+      <div class="form-group"><label class="form-label" for="al-currentKm">Kilometraje actual *</label><input class="form-control" type="number" min="0" id="al-currentKm" value="${currentKm || 0}" oninput="AlertsModule.preview()" required aria-required="true" aria-describedby="al-currentKm-error"><div class="form-error" id="al-currentKm-error" aria-live="polite"></div></div>
       <div class="form-group"><label class="form-label" for="al-tipoMantenimiento">Tipo de mantenimiento *</label>
-        <select class="form-control" id="al-tipoMantenimiento" onchange="AlertsModule.preview()">
+        <select class="form-control" id="al-tipoMantenimiento" onchange="AlertsModule.preview()" required aria-required="true" aria-describedby="al-tipoMantenimiento-error">
           ${getTiposMantenimiento().map(t => `<option value="${t}" ${tipoMantenimiento === t ? 'selected':''}>${t}</option>`).join('')}
         </select>
+        <div class="form-error" id="al-tipoMantenimiento-error" aria-live="polite"></div>
       </div>
-      <div class="form-group"><label class="form-label" for="al-fecha">Fecha de registro *</label><input class="form-control" type="date" id="al-fecha" value="${fecha}"></div>
+      <div class="form-group"><label class="form-label" for="al-fecha">Fecha de registro *</label><input class="form-control" type="date" id="al-fecha" value="${fecha}" required aria-required="true" aria-describedby="al-fecha-error"><div class="form-error" id="al-fecha-error" aria-live="polite"></div></div>
       <div class="form-group"><label class="form-label" for="al-estado">Estado</label>
         <select class="form-control" id="al-estado">
           ${getEstados().map(s => `<option value="${s}" ${estado === s ? 'selected':''}>${s}</option>`).join('')}
@@ -332,6 +334,13 @@ const AlertsModule = {
     </div>`,
     `<button class="btn btn-secondary" onclick="closeModal('alert-modal-placeholder')">Cancelar</button>
      <button class="btn btn-primary" onclick="AlertsModule.save('${id || ''}')">💾 Guardar</button>`);
+
+    ['al-asset-search','al-currentKm','al-tipoMantenimiento','al-fecha'].forEach(fieldId => {
+      const el = document.getElementById(fieldId);
+      if (!el) return;
+      el.addEventListener('input', () => this.revalidateAlertField(fieldId));
+      el.addEventListener('change', () => this.revalidateAlertField(fieldId));
+    });
   },
 
   assetLabel(a) {
@@ -409,7 +418,82 @@ const AlertsModule = {
     return { intervaloKm, nextKm };
   },
 
-    async save(id) {
+  isValidAlertKm(raw) {
+    if (raw === '' || raw === null || raw === undefined) return false;
+    const trimmed = String(raw).trim();
+    if (trimmed === '') return false;
+    const num = Number(trimmed);
+    if (!Number.isFinite(num)) return false;
+    if (num < 0) return false;
+    return true;
+  },
+
+  isValidAlertFecha(value) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(value || '')) return false;
+    const d = new Date(value + 'T00:00:00');
+    if (isNaN(d.getTime())) return false;
+    const parts = value.split('-').map(Number);
+    return d.getFullYear() === parts[0] && d.getMonth() + 1 === parts[1] && d.getDate() === parts[2];
+  },
+
+  checkAlertFields() {
+    const g = eid => document.getElementById(eid)?.value?.trim() || '';
+    const assetId = g('al-asset');
+    const asset = assetId ? DB.getAsset(assetId) : null;
+    const search = (document.getElementById('al-asset-search')?.value || '').trim();
+    const norm = s => String(s || '').toLowerCase().replace(/\s+/g, ' ').trim();
+    const assetOk = !!(asset && norm(search) && (norm(this.assetLabel(asset)) === norm(search) || norm(asset.code) === norm(search)));
+    const currentKmRaw = document.getElementById('al-currentKm')?.value;
+    const kmOk = this.isValidAlertKm(currentKmRaw);
+    const tipoMantenimiento = g('al-tipoMantenimiento');
+    const tipoOk = tipoMantenimiento.length > 0;
+    const fecha = g('al-fecha');
+    const fechaOk = this.isValidAlertFecha(fecha);
+    return [
+      { id: 'al-asset-search', ok: !!assetOk, msg: 'Seleccione un activo registrado.' },
+      { id: 'al-currentKm', ok: !!kmOk, msg: 'Ingresa un kilometraje igual o mayor que 0.' },
+      { id: 'al-tipoMantenimiento', ok: tipoOk, msg: 'El tipo de mantenimiento es obligatorio.' },
+      { id: 'al-fecha', ok: !!fechaOk, msg: 'La fecha de registro es obligatoria.' },
+    ];
+  },
+
+  showAlertFieldError(fieldId, message) {
+    const el = document.getElementById(fieldId);
+    const errId = fieldId === 'al-asset-search' ? 'al-asset-error' : fieldId + '-error';
+    const err = document.getElementById(errId);
+    if (el) el.setAttribute('aria-invalid', 'true');
+    if (err) { err.textContent = message; err.style.display = 'block'; }
+  },
+
+  clearAlertFieldError(fieldId) {
+    const el = document.getElementById(fieldId);
+    const errId = fieldId === 'al-asset-search' ? 'al-asset-error' : fieldId + '-error';
+    const err = document.getElementById(errId);
+    if (el) el.removeAttribute('aria-invalid');
+    if (err) { err.textContent = ''; err.style.display = ''; }
+  },
+
+  revalidateAlertField(fieldId) {
+    const result = this.checkAlertFields().find(f => f.id === fieldId);
+    if (result && result.ok) this.clearAlertFieldError(fieldId);
+    return !!(result && result.ok);
+  },
+
+  validateAlertFields() {
+    const checks = this.checkAlertFields();
+    let firstInvalid = null;
+    checks.forEach(check => {
+      if (check.ok) { this.clearAlertFieldError(check.id); }
+      else { this.showAlertFieldError(check.id, check.msg); if (!firstInvalid) firstInvalid = check.id; }
+    });
+    if (!firstInvalid) return true;
+    document.getElementById(firstInvalid)?.focus();
+    showToast('Completa los campos obligatorios', 'error');
+    return false;
+  },
+
+  async save(id) {
+    if (!this.validateAlertFields()) return;
     const g = eid => document.getElementById(eid)?.value?.trim();
     const assetId = g('al-asset');
     if (!assetId || !DB.getAsset(assetId)) {
