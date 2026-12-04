@@ -164,6 +164,10 @@ const CorrectiveModule = {
         <input class="form-control" id="cmf-provider" value="${v.provider||''}" placeholder="Taller XYZ">
       </div>
       <div class="form-group">
+        <label class="form-label" for="cmf-invoice">No. Factura / Comprobante</label>
+        <input class="form-control" id="cmf-invoice" type="text" maxlength="100" autocomplete="off" placeholder="Ej. FAC-001-000154" value="${App.escapeHtml(v.invoiceNumber||'')}">
+      </div>
+      <div class="form-group">
         <label class="form-label" for="cmf-labor">Costo Mano de Obra</label>
         <input class="form-control" type="number" id="cmf-labor" value="${v.laborCost||0}" min="0">
       </div>
@@ -302,6 +306,7 @@ const CorrectiveModule = {
       failureDate: failDate, failureType: get('cmf-category'), failureCategory: get('cmf-category'),
       description: get('cmf-desc'), downtimeHours: parseFloat(document.getElementById('cmf-downtime')?.value||0),
       repairDate, provider: get('cmf-provider'),
+      invoiceNumber: get('cmf-invoice') || null,
       laborCost: labor, partsCost: parts, totalCost: labor+parts,
       rootCause: get('cmf-root'), correctiveActions: get('cmf-actions'),
       responsible: get('cmf-resp'), plant: get('cmf-plant'),

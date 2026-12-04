@@ -209,6 +209,10 @@ const PreventiveModule = {
         <input class="form-control" id="pm-provider" placeholder="Taller XYZ">
       </div>
     </div>
+    <div class="form-group">
+      <label class="form-label" for="pm-invoice">No. Factura / Comprobante</label>
+      <input class="form-control" id="pm-invoice" type="text" maxlength="100" autocomplete="off" placeholder="Ej. FAC-001-000154">
+    </div>
     <div class="form-group mt-16">
       <label class="form-label" for="pm-parts">Repuestos Utilizados</label>
       <input class="form-control" id="pm-parts" placeholder="Ej. Filtro de aceite, 5 litros de aceite 15w40...">
@@ -359,6 +363,7 @@ const PreventiveModule = {
       observations: document.getElementById('pm-obs').value.trim(),
       plant: asset.location,
       provider: document.getElementById('pm-provider').value.trim(),
+      invoiceNumber: document.getElementById('pm-invoice').value.trim() || null,
     };
 
     if (isKm) {

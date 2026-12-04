@@ -1668,6 +1668,10 @@ _persistDeleteAsset(id) {
       next_due_km: o.nextDueKm, next_due_hours: o.nextDueHours, next_due_date: o.nextDueDate,
       tech_name: o.techName, cost: o.cost, labor_cost: o.laborCost, parts_cost: o.partsCost,
       parts: o.parts, observations: o.observations, plant: o.plant, provider: o.provider || '',
+      invoice_number:
+        typeof o.invoiceNumber === 'string'
+          ? o.invoiceNumber.trim() || null
+          : null,
       created_at: o.createdAt, updated_at: o.updatedAt,
     };
   },
@@ -1681,6 +1685,7 @@ _persistDeleteAsset(id) {
       nextDueKm: r.next_due_km, nextDueHours: r.next_due_hours, nextDueDate: r.next_due_date,
       techName: r.tech_name, cost: r.cost, laborCost: r.labor_cost, partsCost: r.parts_cost,
       parts: r.parts, observations: r.observations, plant: r.plant, provider: r.provider || '',
+      invoiceNumber: r.invoice_number ?? null,
       createdAt: r.created_at, updatedAt: r.updated_at,
     };
   },
@@ -1691,6 +1696,10 @@ _persistDeleteAsset(id) {
       service_type: o.failureType, failure_date: o.failureDate, failure_category: o.failureCategory,
       description: o.description, downtime_hours: o.downtimeHours, repair_date: o.repairDate,
       provider: o.provider, last_done_km: o.meterKm || null, last_done_hours: o.meterHours || null,
+      invoice_number:
+        typeof o.invoiceNumber === 'string'
+          ? o.invoiceNumber.trim() || null
+          : null,
       labor_cost: o.laborCost, parts_cost: o.partsCost, cost: o.totalCost,
       root_cause: o.rootCause, corrective_actions: o.correctiveActions, status: o.status,
       plant: o.plant, responsible: o.responsible, created_at: o.createdAt, updated_at: o.updatedAt,
@@ -1704,6 +1713,7 @@ _persistDeleteAsset(id) {
       failureDate: r.failure_date, failureType: r.service_type, failureCategory: r.failure_category,
       description: r.description, downtimeHours: r.downtime_hours, repairDate: r.repair_date,
       provider: r.provider, meterKm: r.last_done_km || null, meterHours: r.last_done_hours || null,
+      invoiceNumber: r.invoice_number ?? null,
       laborCost: r.labor_cost, partsCost: r.parts_cost, totalCost: r.cost,
       rootCause: r.root_cause, correctiveActions: r.corrective_actions, status: r.status,
       plant: r.plant, responsible: r.responsible, createdAt: r.created_at, updatedAt: r.updated_at,

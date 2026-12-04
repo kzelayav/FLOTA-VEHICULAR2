@@ -98,6 +98,7 @@ create table if not exists public.mantenimientos (
   downtime_hours      numeric default 0,
   repair_date         date,
   provider            text default '',
+  invoice_number      text,
   root_cause          text default '',
   corrective_actions  text default '',
   responsible         text default '',

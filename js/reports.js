@@ -392,8 +392,8 @@ const ReportsModule = {
           ['Activos Atendidos',prevAssets,'códigos distintos','reports-v2-kpi--info','🚛'],
           ['Servicio Frecuente',freqTop?freqTop[0]:'Sin datos',freqTop?`${freqTop[1]} ocurrencias`:'sin registros','reports-v2-kpi--warning','🔧'],
         ].map(([l,v,c,m,i])=>`<div class="reports-v2-kpi ${m}"><div class="reports-v2-kpi-icon" aria-hidden="true">${i}</div><div class="reports-v2-kpi-value">${v}</div><div class="reports-v2-kpi-label">${l}</div><div class="reports-v2-kpi-context">${c}</div></div>`).join('')}</div>`;
-        html = `<div class="reports-v2-table-wrap reports-v2-table--preventive">` + this.tableHTML(['Activo','Servicio','Fecha','Medidor','Costo','Técnico','Observaciones','Acciones'],
-          data.map(p=>[p.assetCode,p.type,fmtDate(p.lastDoneDate),p.lastDoneKm?fmtKm(p.lastDoneKm):fmtHours(p.lastDoneHours),DB.fmtCurrency(p.cost||0),p.techName||'—',{t:p.observations||'—',h:p.observations||'—',c:'reports-v2-obs'},
+        html = `<div class="reports-v2-table-wrap reports-v2-table--preventive">` + this.tableHTML(['Activo','Servicio','Fecha','Medidor','Costo','Técnico','No. Factura / Comprobante','Observaciones','Acciones'],
+          data.map(p=>[p.assetCode,p.type,fmtDate(p.lastDoneDate),p.lastDoneKm?fmtKm(p.lastDoneKm):fmtHours(p.lastDoneHours),DB.fmtCurrency(p.cost||0),p.techName||'—',this._invoiceCell(p.invoiceNumber),{t:p.observations||'—',h:p.observations||'—',c:'reports-v2-obs'},
           Auth.canDelete('maintenance') ? `<button class="btn btn-outline btn-icon btn-sm text-danger" style="border-color:var(--danger)" onclick="ReportsModule.deletePreventive('${p.id}')" title="Eliminar registro" aria-label="Eliminar registro preventivo de ${p.assetCode||'activo'}">🗑️</button>` : ''])) + `</div>`;
         break;
       }
@@ -407,8 +407,8 @@ const ReportsModule = {
           ['Activos con Correctivos',corrAssets,'códigos distintos','reports-v2-kpi--info','🚛'],
           ['Categoría Frecuente',catTop?catTop[0]:'Sin datos',catTop?`${catTop[1]} ocurrencias`:'sin registros','reports-v2-kpi--brand','🏷️'],
         ].map(([l,v,c,m,i])=>`<div class="reports-v2-kpi ${m}"><div class="reports-v2-kpi-icon" aria-hidden="true">${i}</div><div class="reports-v2-kpi-value">${v}</div><div class="reports-v2-kpi-label">${l}</div><div class="reports-v2-kpi-context">${c}</div></div>`).join('')}</div>`;
-        html = `<div class="reports-v2-table-wrap reports-v2-table--corrective">` + this.tableHTML(['Activo','Fecha','Categoría','Tiempo Muerto','Proveedor','Observaciones','Costo Total','Acciones'],
-          data.map(c=>[c.assetCode,fmtDate(c.failureDate),c.failureCategory||'—',fmtHours(c.downtimeHours),c.provider||'—',{t:c.description||'—',h:c.description||'—',c:'reports-v2-obs'},DB.fmtCurrency((c.laborCost||0)+(c.partsCost||0)),
+        html = `<div class="reports-v2-table-wrap reports-v2-table--corrective">` + this.tableHTML(['Activo','Fecha','Categoría','Tiempo Muerto','Proveedor','No. Factura / Comprobante','Observaciones','Costo Total','Acciones'],
+          data.map(c=>[c.assetCode,fmtDate(c.failureDate),c.failureCategory||'—',fmtHours(c.downtimeHours),c.provider||'—',this._invoiceCell(c.invoiceNumber),{t:c.description||'—',h:c.description||'—',c:'reports-v2-obs'},DB.fmtCurrency((c.laborCost||0)+(c.partsCost||0)),
           Auth.canDelete('maintenance') ? `<button class="btn btn-outline btn-icon btn-sm text-danger" style="border-color:var(--danger)" onclick="ReportsModule.deleteCorrective('${c.id}')" title="Eliminar registro" aria-label="Eliminar registro correctivo de ${c.assetCode||'activo'}">🗑️</button>` : ''])) + `</div>`;
         break;
       }
@@ -442,7 +442,7 @@ const ReportsModule = {
   tableHTML(headers, rows) {
     if (rows.length === 0) return '<div class="empty-state reports-v2-empty"><div class="empty-icon" aria-hidden="true">📋</div><h3>Sin datos con los filtros aplicados</h3></div>';
     // Cells may be plain strings (wrapped exactly as before) or {t:title,h:html,c:class}
-    // descriptors used only for the verified Observaciones cells.
+    // descriptors used for the verified Observaciones and invoice cells.
     return `
     <div class="table-wrapper reports-v2-table-shell">
       <table class="reports-v2-table">
@@ -597,6 +597,27 @@ const ReportsModule = {
       .replace(/'/g, '&#39;');
   },
 
+  // Escapes invoice text once for both the title attribute and the visible cell.
+  _invoiceCell(value) {
+    const text = value === null || value === undefined ? '' : String(value);
+    if (!text.trim()) return '—';
+    const escaped = this._escapeHtml(text);
+    return { t: escaped, h: escaped };
+  },
+
+  // Exports keep the stored text and use an empty cell when there is no invoice.
+  _invoiceExportValue(value) {
+    if (value === null || value === undefined) return '';
+    const text = String(value);
+    return text.trim() ? text : '';
+  },
+
+  // CSV only: neutralize formula-like invoice text so Excel opens it as text.
+  _csvInvoiceValue(value) {
+    const text = this._invoiceExportValue(value);
+    return /^\s*[=+\-@]/.test(text) ? `'${text}` : text;
+  },
+
   exportExcel() {
     const data  = this.getFilteredData();
     if (!data.length) { showToast('Sin datos para exportar','error'); return; }
@@ -610,12 +631,12 @@ const ReportsModule = {
         break;
       }
       case 'preventive':
-        headers = ['Activo','Servicio','Fecha de Servicio','Medidor','Costo','Técnico','Observaciones','Planta'];
-        rows = data.map(p=>[p.assetCode,p.type,p.lastDoneDate,p.lastDoneKm||p.lastDoneHours,p.cost,p.techName,p.observations,p.plant]);
+        headers = ['Activo','Servicio','Fecha de Servicio','Medidor','Costo','Técnico','No. Factura / Comprobante','Observaciones','Planta'];
+        rows = data.map(p=>[p.assetCode,p.type,p.lastDoneDate,p.lastDoneKm||p.lastDoneHours,p.cost,p.techName,this._invoiceExportValue(p.invoiceNumber),p.observations,p.plant]);
         break;
       case 'corrective':
-        headers = ['Activo','Fecha Falla','Categoría','Tiempo Muerto','Fecha Reparación','Proveedor','Observaciones','Costo MO','Costo Repuestos','Costo Total'];
-        rows = data.map(c=>[c.assetCode,c.failureDate,c.failureCategory,c.downtimeHours,c.repairDate,c.provider,c.description,c.laborCost,c.partsCost,c.totalCost]);
+        headers = ['Activo','Fecha Falla','Categoría','Tiempo Muerto','Fecha Reparación','Proveedor','No. Factura / Comprobante','Observaciones','Costo MO','Costo Repuestos','Costo Total'];
+        rows = data.map(c=>[c.assetCode,c.failureDate,c.failureCategory,c.downtimeHours,c.repairDate,c.provider,this._invoiceExportValue(c.invoiceNumber),c.description,c.laborCost,c.partsCost,c.totalCost]);
         break;
       default:
         headers = ['KPI','Valor'];
@@ -692,7 +713,9 @@ const ReportsModule = {
       showToast('Excel exportado correctamente','success');
     } else {
       // CSV fallback: headers must stay on line 1 for tabular compatibility.
-      const csv = [headers, ...rows].map(r=>r.map(c=>`"${c===null||c===undefined?'':String(c).replace(/"/g,'""')}"`).join(',')).join('\n');
+      const invoiceCol = (this.reportType === 'preventive' || this.reportType === 'corrective') ? 6 : -1;
+      const csvRows = rows.map(r=>r.map((c,i)=>i===invoiceCol ? this._csvInvoiceValue(c) : c));
+      const csv = [headers, ...csvRows].map(r=>r.map(c=>`"${c===null||c===undefined?'':String(c).replace(/"/g,'""')}"`).join(',')).join('\n');
       downloadFile(csv,`reporte-flota-${this.reportType}.csv`,'text/csv');
       showToast('CSV exportado (instale SheetJS para Excel nativo)','warning');
     }
@@ -725,14 +748,14 @@ const ReportsModule = {
       }
       case 'preventive':
         tableHtml = `<table border="1" cellpadding="6" style="border-collapse:collapse;width:100%;font-size:12px">
-          <thead><tr style="background:#1a56db;color:#fff">${['Activo','Servicio','Fecha','Medidor','Costo','Técnico','Observaciones','Planta'].map(h=>`<th>${h}</th>`).join('')}</tr></thead>
-          <tbody>${data.map(p=>`<tr><td>${esc(p.assetCode)}</td><td>${esc(p.type)}</td><td>${esc(fmtDate(p.lastDoneDate))}</td><td>${esc(p.lastDoneKm?fmtKm(p.lastDoneKm):fmtHours(p.lastDoneHours))}</td><td>${esc(DB.fmtCurrency(p.cost||0))}</td><td>${esc(p.techName||'—')}</td><td>${esc(p.observations||'—')}</td><td>${esc(p.plant||'—')}</td></tr>`).join('')}</tbody>
+          <thead><tr style="background:#1a56db;color:#fff">${['Activo','Servicio','Fecha','Medidor','Costo','Técnico','No. Factura / Comprobante','Observaciones','Planta'].map(h=>`<th>${h}</th>`).join('')}</tr></thead>
+          <tbody>${data.map(p=>`<tr><td>${esc(p.assetCode)}</td><td>${esc(p.type)}</td><td>${esc(fmtDate(p.lastDoneDate))}</td><td>${esc(p.lastDoneKm?fmtKm(p.lastDoneKm):fmtHours(p.lastDoneHours))}</td><td>${esc(DB.fmtCurrency(p.cost||0))}</td><td>${esc(p.techName||'—')}</td><td>${esc(this._invoiceExportValue(p.invoiceNumber))}</td><td>${esc(p.observations||'—')}</td><td>${esc(p.plant||'—')}</td></tr>`).join('')}</tbody>
         </table>`;
         break;
       case 'corrective':
         tableHtml = `<table border="1" cellpadding="6" style="border-collapse:collapse;width:100%;font-size:12px">
-          <thead><tr style="background:#1a56db;color:#fff">${['Activo','Fecha Falla','Categoría','Tiempo Muerto','Proveedor','Observaciones','Costo Total'].map(h=>`<th>${h}</th>`).join('')}</tr></thead>
-          <tbody>${data.map(c=>`<tr><td>${esc(c.assetCode)}</td><td>${esc(fmtDate(c.failureDate))}</td><td>${esc(c.failureCategory||'—')}</td><td>${esc(fmtHours(c.downtimeHours))}</td><td>${esc(c.provider||'—')}</td><td>${esc(c.description||'—')}</td><td>${esc(DB.fmtCurrency((c.laborCost||0)+(c.partsCost||0)))}</td></tr>`).join('')}</tbody>
+          <thead><tr style="background:#1a56db;color:#fff">${['Activo','Fecha Falla','Categoría','Tiempo Muerto','Proveedor','No. Factura / Comprobante','Observaciones','Costo Total'].map(h=>`<th>${h}</th>`).join('')}</tr></thead>
+          <tbody>${data.map(c=>`<tr><td>${esc(c.assetCode)}</td><td>${esc(fmtDate(c.failureDate))}</td><td>${esc(c.failureCategory||'—')}</td><td>${esc(fmtHours(c.downtimeHours))}</td><td>${esc(c.provider||'—')}</td><td>${esc(this._invoiceExportValue(c.invoiceNumber))}</td><td>${esc(c.description||'—')}</td><td>${esc(DB.fmtCurrency((c.laborCost||0)+(c.partsCost||0)))}</td></tr>`).join('')}</tbody>
         </table>`;
         break;
       case 'kpis': {
